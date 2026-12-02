@@ -139,3 +139,11 @@ dialog{border:var(--border);border-radius:26px;padding:24px;max-width:min(560px,
 .gate-card button{min-height:48px;white-space:normal;}
 .gate-card #gate-message{font-size:13px;font-weight:700;min-height:42px;}
 .gate-card small{font-size:12px;line-height:1.6;}
+
+/* Submission status badge: sits between the card title and the due time */
+.event-chip .chip-status{position:relative;top:1px;display:block;width:fit-content;margin-top:4px;padding:1px 7px;border:2px solid #121212;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.02em;white-space:nowrap;color:#fff;box-shadow:1px 1px 0 #121212}
+.chip-status.submitted{background:#1f8a4c}.chip-status.not-submitted{background:#c62828}
+.event-chip .chip-status + .chip-time{margin-top:4px}
+.calendar-panel .event-chip .chip-status{font-size:11px}
+#detail-body .chip-status{position:relative;display:inline-block;padding:3px 10px;border:2px solid #121212;border-radius:999px;font-size:12px;font-weight:900;color:#fff;margin:4px 0}
+@media(max-width:640px){.calendar-panel .event-chip .chip-status{font-size:9px;padding:0 4px}}

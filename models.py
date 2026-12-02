@@ -35,10 +35,50 @@ def classify(title, component='', url=''):
         ('Presentation', r'\b(presentation|pembentangan)\b'),
         ('Lab', r'\b(lab|practical|amali|laboratory)\b'),
         ('Project', r'\b(project|projek)\b'),
-        ('Assignment', r'\b(assignment|tugasan|homework|assign|submission)\b|mod_assign')]:
+        ('Assignment', r'\b(assignment|tugasan|homework|assign|submission)\b|mod_assign'),
+        ('Attendance', r'\b(attendance|kehadiran)\b|mod_attendance')]:
         if re.search(pattern, text):
             return label
-    return 'Other'
+    # Unrecognised calendar activities are grouped under Attendance (formerly "Other").
+    return 'Attendance'
+
+
+SUBMITTED_CLASSES = ('submissionstatussubmitted',)
+NOT_SUBMITTED_CLASSES = ('submissionstatusnew', 'submissionstatusdraft', 'submissionstatusreopened')
+SUBMISSION_STATUSES = ('submitted', 'not_submitted')
+
+
+def submission_status_from_text(text):
+    t = (text or '').lower()
+    if re.search(r'no attempt|not submitted|no submission|draft|tiada|belum', t):
+        return 'not_submitted'
+    if re.search(r'submitted|dihantar', t):
+        return 'submitted'
+    return None
+
+
+def parse_submission_status(html):
+    """Read the student's own submission status from a Moodle mod_assign page.
+
+    Returns 'submitted', 'not_submitted', or None when the page shows no status."""
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(html, 'html.parser')
+    for cell in soup.select('td[class*="submissionstatus"]'):
+        classes = ' '.join(cell.get('class', []))
+        if any(c in classes for c in SUBMITTED_CLASSES):
+            return 'submitted'
+        if any(c in classes for c in NOT_SUBMITTED_CLASSES):
+            return 'not_submitted'
+    for header in soup.find_all(['th', 'td']):
+        if header.get_text(' ', strip=True).lower() != 'submission status':
+            continue
+        value = header.find_next_sibling('td')
+        return submission_status_from_text(value.get_text(' ', strip=True) if value else '')
+    return None
+
+
+def is_assign_url(url):
+    return bool(url) and urlparse(url).path == '/mod/assign/view.php'
 
 
 def event_phase(title, event_type=''):

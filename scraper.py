@@ -2,7 +2,9 @@ from bs4 import BeautifulSoup
 from urllib.parse import urlparse, urlencode
 from datetime import datetime
 from models import TZ
-from models import BASE_URL, normalize_date, classify, event_phase, safe_activity_url
+from models import BASE_URL, normalize_date, classify, event_phase, safe_activity_url, is_assign_url, parse_submission_status
+
+MAX_STATUS_PAGES = 60
 
 CALENDAR_URL = BASE_URL + '/calendar/view.php?view=upcoming'
 SELECTOR = '[data-type="event"][data-event-id]'
@@ -154,6 +156,30 @@ class PutraBlastScraper:
                     break
                 if all(e.get('event_date') for e in events):
                     break
+        self.apply_submission_statuses(events)
         dated = sum(bool(e.get('event_date')) for e in events)
         print(f'[SCRAPER] Dated events: {dated}/{len(events)}.', flush=True)
+        return events
+
+    def apply_submission_statuses(self, events):
+        """Open each assignment page once (same signed-in browser) and read its submission status."""
+        urls = []
+        for e in events:
+            url = e.get('activity_url')
+            if is_assign_url(url) and url not in urls:
+                urls.append(url)
+        statuses = {}
+        request = self.page.context.request
+        for url in urls[:MAX_STATUS_PAGES]:
+            try:
+                response = request.get(url, timeout=15000, max_redirects=0)
+                if response.ok:
+                    statuses[url] = parse_submission_status(response.text())
+            except Exception:
+                print('[SCRAPER] Submission status lookup unavailable.', flush=True)
+                break
+        for e in events:
+            e['submission_status'] = statuses.get(e.get('activity_url'))
+        known = sum(1 for v in statuses.values() if v)
+        print(f'[SCRAPER] Submission status found for {known}/{len(urls)} assignments.', flush=True)
         return events

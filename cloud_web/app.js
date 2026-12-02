@@ -50,10 +50,13 @@ let prevBusy=false, repairRunning=false, lastStamp=null, initialized=false, requ
 function el(tag, cls, txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function btn(cls,txt,fn){const n=el('button',cls,txt);n.type='button';n.addEventListener('click',fn);return n;}
 function group(e){return ['Quiz','Test'].includes(e.assessment_type)?'quiz':['Assignment','Project','Lab','Presentation'].includes(e.assessment_type)?'assignment':'other';}
+function typeLabel(e){return !e.assessment_type||e.assessment_type==='Other'?'Attendance':e.assessment_type;}
+const STATUS_TEXT={submitted:'Submitted',not_submitted:'Not yet submitted'};
+function statusBadge(e){const t=STATUS_TEXT[e.submission_status];return t?el('span','chip-status '+e.submission_status.replace('_','-'),t):null;}
 function phase(e){return e.due_date?'Deadline':e.phase==='opening'?'Opening':e.phase==='cutoff'?'Cut-off':e.phase==='deadline'?'Deadline · date unverified':'Calendar event';}
-function filtered(){return events.filter(e=>(!$('course-filter').value||(e.course||'Unknown course')===$('course-filter').value)&&(!$('type-filter').value||(e.assessment_type||'Other')===$('type-filter').value));}
+function filtered(){return events.filter(e=>(!$('course-filter').value||(e.course||'Unknown course')===$('course-filter').value)&&(!$('type-filter').value||typeLabel(e)===$('type-filter').value));}
 function setOptions(id,values,label){const s=$(id),old=s.value;s.replaceChildren(new Option(label,''),...Array.from(new Set(values)).sort().map(v=>new Option(v,v)));if([...s.options].some(o=>o.value===old))s.value=old;}
-function detail(e){const body=$('detail-body');body.replaceChildren(el('div','eyebrow',phase(e)),el('h2','',e.title||'Untitled'),el('p','',e.course||'Unknown course'),el('p','',displayDate(e.due_date||e.event_date)),el('p','',e.date_source?'Date source: '+e.date_source:'Date source: not recorded'),el('p','',e.description||e.raw_text||'No additional details.'));try{const u=new URL(e.activity_url);if(u.origin==='https://putrablastdk.upm.edu.my'&&u.pathname.startsWith('/mod/')){const a=el('a','','Open activity on PutraBLAST');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';body.append(a);}}catch{}$('detail').showModal();}
+function detail(e){const body=$('detail-body');body.replaceChildren(el('div','eyebrow',phase(e)),el('h2','',e.title||'Untitled'),...(statusBadge(e)?[statusBadge(e)]:[]),el('p','',e.course||'Unknown course'),el('p','',displayDate(e.due_date||e.event_date)),el('p','',e.date_source?'Date source: '+e.date_source:'Date source: not recorded'),el('p','',e.description||e.raw_text||'No additional details.'));try{const u=new URL(e.activity_url);if(u.origin==='https://putrablastdk.upm.edu.my'&&u.pathname.startsWith('/mod/')){const a=el('a','','Open activity on PutraBLAST');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';body.append(a);}}catch{}$('detail').showModal();}
 function selectDay(day){selected=selected===day?null:day;render();}
 
 function renderCalendar(items){
@@ -67,7 +70,7 @@ function renderCalendar(items){
     const number=btn('date-button',String(Number(k.slice(-2))),()=>selectDay(k));
     number.setAttribute('aria-label',`Show activities on ${k}`);cell.append(number);
     const list=byDay.get(k)||[];
-    for(const e of list){const chip=btn('event-chip '+group(e),e.title||'Untitled',()=>detail(e));chip.title=(e.title||'')+' · '+displayDate(e.due_date||e.event_date);chip.append(el('span','chip-time', (e.due_date?'Due · ':'')+eventTime(e)));cell.append(chip);}
+    for(const e of list){const chip=btn('event-chip '+group(e),e.title||'Untitled',()=>detail(e));chip.title=(e.title||'')+(STATUS_TEXT[e.submission_status]?' · '+STATUS_TEXT[e.submission_status]:'')+' · '+displayDate(e.due_date||e.event_date);const badge=statusBadge(e);if(badge)chip.append(badge);chip.append(el('span','chip-time', (e.due_date?'Due · ':'')+eventTime(e)));cell.append(chip);}
     grid.append(cell);
   }
   const hasDated = items.some(e=>eventDay(e)?.startsWith(month));
@@ -88,7 +91,7 @@ function commitEvents(nextEvents, fingerprint){
   lastFingerprint=fingerprint;
   if(first&&events.length){const nearest=events.map(eventDay).filter(Boolean).sort();if(nearest.length&&!nearest.some(k=>k.startsWith(month)))month=(nearest.find(k=>k>=today())||nearest[0]).slice(0,7);}
   setOptions('course-filter',events.map(e=>e.course||'Unknown course'),'All courses');
-  setOptions('type-filter',events.map(e=>e.assessment_type||'Other'),'All types');
+  setOptions('type-filter',events.map(typeLabel),'All types');
   render();
 }
 

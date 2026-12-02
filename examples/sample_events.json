@@ -13,7 +13,8 @@
     "activity_url": "https://putrablastdk.upm.edu.my/mod/assign/view.php?id=10",
     "description": "Complete SQL exercises.",
     "raw_text": "Database Assignment 2 is due 4 December, 11:59 PM Database Systems Assignment Complete SQL exercises.",
-    "source": "PutraBLAST browser"
+    "source": "PutraBLAST browser",
+    "submission_status": "submitted"
   },
   {
     "id": "102",
@@ -45,6 +46,7 @@
     "activity_url": null,
     "description": null,
     "raw_text": "Friday evening",
-    "source": "PutraBLAST browser"
+    "source": "PutraBLAST browser",
+    "submission_status": "not_submitted"
   }
 ]

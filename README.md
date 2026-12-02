@@ -37,18 +37,19 @@ Python 3.12+ recommended. Run `python -m pip install -r requirements-cloud.txt` 
 
 ## 6. Troubleshooting
 
-| Symptom | Action |
-|---|---|
-| Origin rejected / cannot open workspace | Check exact PUBLIC_ORIGIN in Railway and redeploy. |
-| Chrome connector not detected | Download from the correct deployed site, load unpacked, then refresh; ensure extension enabled. |
-| Login opens but sync stalls | Finish official login in the connector tab, return to StudySync; do not close the connector tab manually. |
-| UPM session expired | Click Sync now; official login may be required. |
-| Account changed / verification unavailable | Disconnect StudySync and connect again. Use the correct UPM account. |
-| No events or unverified dates | Try your own authorized calendar feed/file. The JavaScript port may require adjustments to PutraBLAST's live markup. Never send credentials or private tokens in screenshots. |
+| Symptom                                    | Action                                                                                                                                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Origin rejected / cannot open workspace    | Check exact PUBLIC_ORIGIN in Railway and redeploy.                                                                                                                            |
+| Chrome connector not detected              | Download from the correct deployed site, load unpacked, then refresh; ensure extension enabled.                                                                               |
+| Login opens but sync stalls                | Finish official login in the connector tab, return to StudySync; do not close the connector tab manually.                                                                     |
+| UPM session expired                        | Click Sync now; official login may be required.                                                                                                                               |
+| Account changed / verification unavailable | Disconnect StudySync and connect again. Use the correct UPM account.                                                                                                          |
+| No events or unverified dates              | Try your own authorized calendar feed/file. The JavaScript port may require adjustments to PutraBLAST's live markup. Never send credentials or private tokens in screenshots. |
 
 ## 7. Tests
 
 `python -m unittest discover -s tests -v` and `node tests/test_extension.js`. The JS tests simulate Chrome APIs and a Moodle calendar. They test timestamp lookup, minimized activity URLs, origin restriction, job isolation, account matching, expired sessions and tab cleanup. Actual extension browser integration and UPM login require testing on a student's device; the test environment blocked Chromium navigation. Railway deployment has not been executed by this project package.
 
 ## V11 upgrade
+
 Replace the project files in your existing repository, redeploy, then download a new connector from the deployed login page. Remove the old extension or replace its extracted files and reload it. Version 1.1.0 or newer is required by the updated UI. Keep PUBLIC_ORIGIN unchanged.

@@ -30,7 +30,7 @@ async function scrapeCalendar(expectedAccount) {
   }
   function day(v){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(v)).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`;}
   function phase(title,kind){kind=(kind||'').toLowerCase();if(kind==='cutoff')return 'cutoff';if(['due','close','closing'].includes(kind))return 'deadline';if(['open','opening','start','available'].includes(kind))return 'opening';if(/\b(is due|due date|deadline|closes|closing date|tarikh akhir|tutup)\b/i.test(title))return 'deadline';if(/\b(opens|opening date|available from|dibuka)\b/i.test(title))return 'opening';return 'unknown';}
-  function classify(title,component,url){const t=`${title} ${component||''} ${url||''}`;for(const [label,pattern] of [['Quiz',/\b(quiz|kuiz)\b|mod_quiz/i],['Test',/\b(test|exam|midterm|ujian|peperiksaan)\b/i],['Presentation',/\b(presentation|pembentangan)\b/i],['Lab',/\b(lab|practical|amali|laboratory)\b/i],['Project',/\b(project|projek)\b/i],['Assignment',/\b(assignment|tugasan|homework|assign|submission)\b|mod_assign/i]])if(pattern.test(t))return label;return 'Other';}
+  function classify(title,component,url){const t=`${title} ${component||''} ${url||''}`;for(const [label,pattern] of [['Quiz',/\b(quiz|kuiz)\b|mod_quiz/i],['Test',/\b(test|exam|midterm|ujian|peperiksaan)\b/i],['Presentation',/\b(presentation|pembentangan)\b/i],['Lab',/\b(lab|practical|amali|laboratory)\b/i],['Project',/\b(project|projek)\b/i],['Assignment',/\b(assignment|tugasan|homework|assign|submission)\b|mod_assign/i],['Attendance',/\b(attendance|kehadiran)\b|mod_attendance/i]])if(pattern.test(t))return label;return 'Attendance';}
   function activity(node){try{const u=new URL(typeof node==='string'?node:node.getAttribute('href'),BASE);const id=u.searchParams.get('id');if(u.origin===BASE&&/^\/mod\/[a-z_]+\/view\.php$/.test(u.pathname)&&/^\d+$/.test(id||''))return `${BASE}${u.pathname}?id=${id}`;}catch{}return null;}
   const events=[],seen=new Set();
   for(const card of document.querySelectorAll('[data-type="event"][data-event-id]')){
@@ -104,7 +104,7 @@ async function scrapeCalendar(expectedAccount) {
         if(verifiedPhase!=='unknown'||raw.eventtype)e.phase=verifiedPhase;
         const url=activity(raw.url)||activity(raw.action?.url)||e.activity_url;
         e.activity_url=url;const verifiedType=classify(title,raw.component||raw.modulename,url);
-        if(verifiedType!=='Other')e.assessment_type=verifiedType;
+        if(verifiedType!=='Attendance')e.assessment_type=verifiedType;
         if(raw.course&&typeof raw.course==='object'){
           if(/^\d+$/.test(String(raw.course.id||'')))e.course_id=String(raw.course.id);
           const name=raw.course.fullname||raw.course.shortname;if(typeof name==='string')e.course=name.slice(0,300);
@@ -117,6 +117,34 @@ async function scrapeCalendar(expectedAccount) {
   for(const e of events)if(!e.event_date&&dates.has(e.id)&&!conflicts.has(e.id)){e.event_date=dates.get(e.id);e.due_date=e.phase==='deadline'?e.event_date:null;e.date_source='Moodle monthly calendar (date only)';}
   const result=events.filter(e=>e.event_date?within(eventKey(e.event_date)):!dates.has(e.id)||within(dates.get(e.id)));
   if(!result.length)return stop('No events within the six-month window. Existing data retained.');
+  // Submission status comes from each assignment's own page (the student's own view only).
+  function submissionStatus(doc){
+    for(const cell of doc.querySelectorAll('td[class*="submissionstatus"]')){
+      const c=cell.className;
+      if(/submissionstatussubmitted/.test(c))return 'submitted';
+      if(/submissionstatus(new|draft|reopened)/.test(c))return 'not_submitted';
+    }
+    for(const h of doc.querySelectorAll('th,td')){
+      if(h.textContent.trim().replace(/\s+/g,' ').toLowerCase()!=='submission status')continue;
+      const t=(h.nextElementSibling?.textContent||'').toLowerCase();
+      if(/no attempt|not submitted|no submission|draft|tiada|belum/.test(t))return 'not_submitted';
+      if(/submitted|dihantar/.test(t))return 'submitted';
+      return null;
+    }
+    return null;
+  }
+  const assignUrls=[...new Set(result.map(e=>e.activity_url).filter(u=>u&&new URL(u).pathname==='/mod/assign/view.php'))].slice(0,80);
+  const statuses=new Map(), statusDeadline=Date.now()+20000, queue=[...assignUrls];
+  await Promise.all(Array.from({length:6},async()=>{
+    while(queue.length&&Date.now()<statusDeadline){
+      const u=queue.shift();
+      try{
+        const r=await fetch(u,{credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(5000)});
+        if(r.ok)statuses.set(u,submissionStatus(new DOMParser().parseFromString(await r.text(),'text/html')));
+      }catch{}
+    }
+  }));
+  for(const e of result)e.submission_status=statuses.get(e.activity_url)||null;
   if(String(window.M?.cfg?.userid||uid)!==uid&&uid)return stop('UPM account changed during the scan. Reconnect.');
   return {status:'done',events:result,account:uid||null};
 }

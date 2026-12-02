@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from concurrent.futures import ThreadPoolExecutor
-from models import normalize_date, classify, event_phase, safe_activity_url
+from models import normalize_date, classify, event_phase, safe_activity_url, SUBMISSION_STATUSES
 from calendar_feed import validate_url, parse_ics
 
 ROOT = Path(__file__).resolve().parent / 'cloud_web'
@@ -85,11 +85,14 @@ def sanitize_events(items):
         due = normalize_date(text('due_date'))
         event = normalize_date(text('event_date')) or due
         typ = text('assessment_type')
-        if typ not in ('Assignment','Project','Lab','Presentation','Quiz','Test','Other'):
+        if typ == 'Other':
+            typ = 'Attendance'
+        if typ not in ('Assignment','Project','Lab','Presentation','Quiz','Test','Attendance'):
             typ = classify(title, url=url or '')
         out.append(dict(id=text('id') or str(i), title=title, course=text('course'), course_id=text('course_id'),
                         assessment_type=typ, phase=phase, event_date=event, due_date=due,
-                        description=text('description', 2000), activity_url=url, date_source=text('date_source', 100) or 'Imported calendar record'))
+                        description=text('description', 2000), activity_url=url, date_source=text('date_source', 100) or 'Imported calendar record',
+                        submission_status=text('submission_status') if text('submission_status') in SUBMISSION_STATUSES else None))
     return sorted(out, key=lambda e: (e['event_date'] is None, e['event_date'] or '', e['id']))
 
 
