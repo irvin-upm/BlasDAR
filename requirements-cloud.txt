@@ -1,0 +1,4 @@
+gunicorn>=23,<24
+requests>=2.32,<3
+icalendar>=6,<8
+tzdata>=2024.1
