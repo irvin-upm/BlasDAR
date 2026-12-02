@@ -1,0 +1,12 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Example//Synthetic fixture//EN
+BEGIN:VEVENT
+UID:synthetic-101@example.invalid
+DTSTAMP:20261202T000000Z
+DTSTART:20261204T155900Z
+SUMMARY:Database Assignment 2 is due
+CATEGORIES:Database Systems
+DESCRIPTION:Complete SQL exercises.
+END:VEVENT
+END:VCALENDAR

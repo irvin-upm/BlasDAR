@@ -1,0 +1,209 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const zone = 'Asia/Kuala_Lumpur';
+let viewToken=null, gateOpen=true, viewInvalid=false;
+const dayFmt = new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});
+const dateFmt = new Intl.DateTimeFormat('en-MY',{timeZone:zone,dateStyle:'medium',timeStyle:'short'});
+
+function dayKey(date){const p=Object.fromEntries(dayFmt.formatToParts(date).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`;}
+function key(y,m,d){return new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);}
+function eventDay(e){const v=e.due_date||e.event_date;if(typeof v!=='string')return null;if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;const d=new Date(v);return Number.isNaN(+d)?null:dayKey(d);}
+function eventTime(e){const v=e.due_date||e.event_date;if(!v||/^\d{4}-\d{2}-\d{2}$/.test(v))return 'Time not specified';const d=new Date(v);return Number.isNaN(+d)?'Time not specified':new Intl.DateTimeFormat('en-MY',{timeZone:zone,hour:'numeric',minute:'2-digit'}).format(d);}
+function displayDate(v){if(!v)return 'Date not verified';if(/^\d{4}-\d{2}-\d{2}$/.test(v))return `${v} · time unspecified`;const d=new Date(v);return Number.isNaN(+d)?'Date not verified':dateFmt.format(d);}
+const today=()=>dayKey(new Date());
+const currentMonth=()=>today().slice(0,7);
+let month=currentMonth(), selected=null;
+let events=[], lastFingerprint='', ready=false, pending=false;
+let prevBusy=false, repairRunning=false, lastStamp=null, initialized=false, requestInFlight=false, latestState=null, repairToken=0;
+
+function el(tag, cls, txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+function btn(cls,txt,fn){const n=el('button',cls,txt);n.type='button';n.addEventListener('click',fn);return n;}
+function group(e){return ['Quiz','Test'].includes(e.assessment_type)?'quiz':['Assignment','Project','Lab','Presentation'].includes(e.assessment_type)?'assignment':'other';}
+function phase(e){return e.due_date?'Deadline':e.phase==='opening'?'Opening':e.phase==='cutoff'?'Cut-off':e.phase==='deadline'?'Deadline · date unverified':'Calendar event';}
+function filtered(){return events.filter(e=>(!$('course-filter').value||(e.course||'Unknown course')===$('course-filter').value)&&(!$('type-filter').value||(e.assessment_type||'Other')===$('type-filter').value));}
+function setOptions(id,values,label){const s=$(id),old=s.value;s.replaceChildren(new Option(label,''),...Array.from(new Set(values)).sort().map(v=>new Option(v,v)));if([...s.options].some(o=>o.value===old))s.value=old;}
+function detail(e){const body=$('detail-body');body.replaceChildren(el('div','eyebrow',phase(e)),el('h2','',e.title||'Untitled'),el('p','',e.course||'Unknown course'),el('p','',displayDate(e.due_date||e.event_date)),el('p','',e.date_source?'Date source: '+e.date_source:'Date source: not recorded'),el('p','',e.description||e.raw_text||'No additional details.'));try{const u=new URL(e.activity_url);if(u.origin==='https://putrablastdk.upm.edu.my'&&u.pathname.startsWith('/mod/')){const a=el('a','','Open activity on PutraBLAST');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';body.append(a);}}catch{}$('detail').showModal();}
+function selectDay(day){selected=selected===day?null:day;render();}
+
+function renderCalendar(items){
+  const [y,m]=month.split('-').map(Number),first=new Date(Date.UTC(y,m-1,1)),offset=(first.getUTCDay()+6)%7,days=new Date(Date.UTC(y,m,0)).getUTCDate(),cells=Math.ceil((offset+days)/7)*7;
+  $('month').textContent=new Intl.DateTimeFormat('en',{month:'long',year:'numeric',timeZone:'UTC'}).format(first);
+  const grid=$('grid');grid.replaceChildren();
+  const byDay=new Map();
+  for(const e of items){const k=eventDay(e);if(k){if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(e);}}
+  for(let i=0;i<cells;i++){
+    const k=key(y,m-1,i-offset+1),cell=el('div','day'+(k.slice(0,7)!==month?' outside':'')+(k===today()?' is-today':'')+(k===selected?' selected':''));
+    const number=btn('date-button',String(Number(k.slice(-2))),()=>selectDay(k));
+    number.setAttribute('aria-label',`Show activities on ${k}`);cell.append(number);
+    const list=byDay.get(k)||[];
+    for(const e of list){const chip=btn('event-chip '+group(e),e.title||'Untitled',()=>detail(e));chip.title=(e.title||'')+' · '+displayDate(e.due_date||e.event_date);chip.append(el('span','chip-time', (e.due_date?'Due · ':'')+eventTime(e)));cell.append(chip);}
+    grid.append(cell);
+  }
+  const hasDated = items.some(e=>eventDay(e)?.startsWith(month));
+  $('calendar-empty-note').hidden = hasDated;
+  $('calendar-empty-note').textContent = !events.length ? 'No events imported yet. Connect PutraBLAST and sync.' : events.every(e=>!eventDay(e)) ? 'Imported events have no verified dates yet. Sync again to retrieve event details.' : 'No dated activities in this month or filter. Use the month arrows to see other dates.';
+}
+
+function updateMetrics(allEvents){$('count').textContent=allEvents.length;$('due').textContent=allEvents.filter(e=>e.due_date&&eventDay(e)>=today()).length;$('courses').textContent=new Set(allEvents.map(e=>e.course_id||e.course).filter(Boolean)).size;$('unknown').textContent=allEvents.filter(e=>!eventDay(e)).length;}
+
+function render(){
+  updateMetrics(events);
+  renderCalendar(filtered());
+}
+
+function commitEvents(nextEvents, fingerprint){
+  const first=!events.some(e=>eventDay(e));
+  events=nextEvents||[];
+  lastFingerprint=fingerprint;
+  if(first&&events.length){const nearest=events.map(eventDay).filter(Boolean).sort();if(nearest.length&&!nearest.some(k=>k.startsWith(month)))month=(nearest.find(k=>k>=today())||nearest[0]).slice(0,7);}
+  setOptions('course-filter',events.map(e=>e.course||'Unknown course'),'All courses');
+  setOptions('type-filter',events.map(e=>e.assessment_type||'Other'),'All types');
+  render();
+}
+
+function setSyncStage(mode){$('sync-stage').classList.remove('idle','waiting','repairing');$('sync-stage').classList.add(mode);}
+function setButtonsDisabled(disabled){$('connect').disabled=disabled||pending;$('connect-top').disabled=disabled||pending;$('connect-hero').disabled=disabled||pending;$('sync').disabled=disabled||pending||!ready;$('pause').disabled=disabled||pending;}
+
+function showCalendarOverlay(title, text){
+  $('calendar-overlay').classList.remove('hidden');
+  $('calendar-shell').classList.add('animating');
+  $('overlay-title').textContent=title;
+  $('overlay-text').textContent=text;
+}
+function hideCalendarOverlay(){
+  $('calendar-overlay').classList.add('hidden');
+  $('calendar-shell').classList.remove('animating');
+  $('calendar-bot').className='calendar-factory waiting';
+}
+function startBusyAnimation(){
+  if(repairRunning) { repairToken++; repairRunning=false; }
+  $('calendar-shell').classList.remove('reveal');
+  setSyncStage('waiting');
+  $('sync-title').textContent='Assembly line running';
+  showCalendarOverlay('Collecting academic events…','PutraBLAST is supplying your calendar records. We are checking their dates.');
+  $('calendar-bot').className='calendar-factory waiting';
+}
+
+function runRepairAnimation(nextEvents, fingerprint, stamp){
+  repairRunning=true;
+  const token=++repairToken;
+  lastStamp=stamp;
+  setSyncStage('repairing');
+  const dated=nextEvents.filter(e=>eventDay(e)).length;
+  showCalendarOverlay('Delivering your calendar…',`${dated} dated events are ready to be placed in their calendar cells.`);
+  $('sync-title').textContent='Installing updated calendar data';
+  $('calendar-bot').className='calendar-factory fly';
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(()=>{if(token===repairToken)$('calendar-bot').className='calendar-factory repair';}, reduced?0:650);
+  setTimeout(()=>{
+    if(token!==repairToken)return;
+    try {
+      commitEvents(nextEvents, fingerprint);
+      hideCalendarOverlay();
+      $('calendar-shell').classList.add('reveal');
+      setSyncStage('idle');
+      $('sync-title').textContent=dated?`Calendar updated · ${dated} dated events`:'Sync complete · no verified dates';
+    } finally {
+      repairRunning=false;
+      if(latestState)apply(latestState);
+    }
+  }, reduced?20:2700);
+}
+
+function updateConnectionTexts(s){
+  const label={not_connected:'Not connected',cached:'Saved data',connecting:'Signing in…',syncing:'Synchronizing…',connected:s.auto_sync?'Auto-sync active':'Connected',attention:'Check connection'}[s.status]||s.status;
+  $('status').className='pill '+s.status;
+  $('status').textContent=label;
+  $('message').textContent=s.message;
+  $('sync-info').textContent=(s.last_sync?'Last sync: '+displayDate(s.last_sync):'No successful sync yet.')+(s.next_sync?' · Next: '+displayDate(new Date(s.next_sync*1000).toISOString()):'');
+  $('connect').textContent=s.busy?'Please wait…':ready?'Reconnect / resume':'Connect PutraBLAST';
+  $('connect-top').textContent=s.busy?'Please wait…':ready?'Reconnect':'Connect';
+  $('connect-hero').textContent=s.busy?'Please wait…':ready?'Reconnect PutraBLAST':'Connect PutraBLAST';
+  $('pause').hidden=!s.auto_sync;
+  setButtonsDisabled(Boolean(s.busy)||repairRunning);
+}
+
+function updateGate(s){
+  const show=!s.signed_in;
+  const wasOpen=gateOpen;
+  gateOpen=show;
+  $('login-gate').hidden=!show;
+  $('app-header').hidden=show;
+  $('app-main').hidden=show;
+  $('gate-connect').disabled=Boolean(s.busy)||pending||!viewToken||viewInvalid;
+  $('gate-message').textContent=s.message||'Sign in to continue.';
+  if(!show&&wasOpen)requestAnimationFrame(()=>$('calendar-zone').scrollIntoView({block:'start',behavior:'instant'}));
+}
+function invalidateView(){
+  viewInvalid=true;viewToken=null;repairToken++;repairRunning=false;latestState=null;
+  if($('detail').open)$('detail').close();
+  commitEvents([], '[]');
+  updateGate({signed_in:false,message:'Another StudySync page was opened, or the server restarted. Reload to sign in again.'});
+  $('gate-reload').hidden=false;
+}
+function apply(s){
+  latestState=s;
+  updateGate(s);
+  ready=Boolean(s.last_sync)||s.status==='connected'||s.status==='cached';
+  updateConnectionTexts(s);
+  const next=Array.isArray(s.events)?s.events:[];
+  const fp=JSON.stringify(next);
+  const isBusy=Boolean(s.busy);
+  const wasBusy=prevBusy;
+  prevBusy=isBusy;
+  if(!initialized){
+    initialized=true;
+    lastStamp=s.last_sync;
+    commitEvents(next,fp);
+    if(!isBusy) $('sync-title').textContent=ready?'Saved calendar ready':'Waiting for connection';
+  }
+  if(isBusy){
+    if(!s.signed_in&&events.length)commitEvents([], '[]');
+    if(!wasBusy)startBusyAnimation();
+    return;
+  }
+  if(s.status==='attention'){
+    repairToken++; repairRunning=false;
+    hideCalendarOverlay();setSyncStage('idle');
+    $('sync-title').textContent='Connection needs attention';
+    if(fp!==lastFingerprint)commitEvents(next,fp);
+    return;
+  }
+  if(repairRunning)return;
+  if(s.status==='connected' && s.last_sync && (s.last_sync!==lastStamp || wasBusy)){
+    runRepairAnimation(next,fp,s.last_sync);return;
+  }
+  if(fp!==lastFingerprint)commitEvents(next,fp);
+  hideCalendarOverlay();setSyncStage('idle');
+}
+async function state(){
+  if(requestInFlight||pending||!viewToken||viewInvalid)return;
+  requestInFlight=true;
+  try{const r=await fetch('/api/state',{cache:'no-store',headers:{'X-StudySync-View':viewToken}});if(r.status===409){invalidateView();return;}if(!r.ok)throw Error();const snapshot=await r.json();if(!pending)apply(snapshot);}
+  catch{if(gateOpen){$('gate-message').textContent='Local connector unavailable. Start run_windows.bat and reload.';$('gate-reload').hidden=false;} $('message').textContent='Local server is unavailable. Start run_windows.bat again.';$('sync-info').textContent='Previously imported events remain visible.';repairToken++;repairRunning=false;hideCalendarOverlay();setSyncStage('idle');$('sync-title').textContent='Connector unavailable';}
+  finally{requestInFlight=false;}
+}
+async function action(path){
+  if(pending||repairRunning||!viewToken||viewInvalid)return;
+  pending=true;
+  $('gate-connect').disabled=true;
+  if(path==='connect'||path==='sync'){startBusyAnimation();prevBusy=true;if(!gateOpen)$('calendar-zone').scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+  setButtonsDisabled(true);
+  try{const r=await fetch('/api/'+path,{method:'POST',headers:{'X-StudySync':'1','X-StudySync-View':viewToken}});const s=await r.json();if(s.status)apply(s);else if(r.status===409)invalidateView();else throw Error();}
+  catch{$('gate-message').textContent='Could not contact the local connector. Reload and try again.';$('gate-reload').hidden=false;$('message').textContent='Could not contact the local connector.';prevBusy=false;hideCalendarOverlay();setSyncStage('idle');}
+  finally{pending=false;await state();if(gateOpen&&!viewInvalid&&viewToken)$('gate-connect').disabled=Boolean(latestState?.busy);}
+}
+function move(n){const [y,m]=month.split('-').map(Number);month=key(y,m-1+n,1).slice(0,7);selected=null;render();}
+['connect','connect-top','connect-hero'].forEach(id=>$(id).addEventListener('click',()=>action('connect')));
+$('sync').addEventListener('click',()=>action('sync'));$('pause').addEventListener('click',()=>action('pause'));$('prev').addEventListener('click',()=>move(-1));$('next').addEventListener('click',()=>move(1));$('today').addEventListener('click',()=>{month=currentMonth();selected=null;render();});$('course-filter').addEventListener('change',render);$('type-filter').addEventListener('change',render);$('close-detail').addEventListener('click',()=>$('detail').close());
+$('gate-connect').addEventListener('click',()=>action('connect'));
+$('gate-reload').addEventListener('click',()=>location.reload());
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+async function openView(){
+  try{
+    const r=await fetch('/api/open',{method:'POST',headers:{'X-StudySync':'1'}});
+    if(!r.ok)throw Error();
+    const s=await r.json();viewToken=s.view_token;apply(s);
+  }catch{$('gate-message').textContent='Cannot reach the local connector. Start run_windows.bat, then reload.';$('gate-reload').hidden=false;}
+}
+render();openView();setInterval(state,1000);
