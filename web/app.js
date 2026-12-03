@@ -248,14 +248,29 @@ function renderTimetable(tt){
   });
   $('timetable').replaceChildren(thead,tbody);
 }
+// The last loaded timetable is kept in this browser until a new one is loaded (or it is forgotten).
+const TT_STORE='studysync-timetable-v1';
+function validTimetable(t){return Boolean(t&&typeof t==='object'&&Array.isArray(t.slots)&&Array.isArray(t.entries)&&t.slots.every(x=>x&&typeof x.start==='string'&&typeof x.end==='string')&&t.entries.every(e=>e&&Number.isInteger(e.day)&&typeof e.start==='string'&&typeof e.end==='string'));}
+function loadSavedTimetable(){try{const t=JSON.parse(localStorage.getItem(TT_STORE)||'null');return validTimetable(t)?t:null;}catch{return null;}}
+let savedTimetable=loadSavedTimetable(), ttForgottenStamp=null;
+function saveTimetable(t){savedTimetable=t;try{localStorage.setItem(TT_STORE,JSON.stringify(t));}catch{}}
+function forgetTimetable(){
+  ttForgottenStamp=latestState?.timetable?.fetched_at||savedTimetable?.fetched_at||null;
+  savedTimetable=null;try{localStorage.removeItem(TT_STORE);}catch{}
+  ttClientMessage='Saved timetable removed from this browser.';updateTimetable(latestState);
+}
 function updateTimetable(s){
-  const tt=s?.timetable||null, fp=JSON.stringify(tt);
+  const fresh=validTimetable(s?.timetable)&&s.timetable.fetched_at!==ttForgottenStamp?s.timetable:null;
+  if(fresh&&fresh.fetched_at!==savedTimetable?.fetched_at)saveTimetable(fresh);
+  const tt=fresh||savedTimetable, fp=JSON.stringify(tt);
   if(fp!==ttFingerprint){ttFingerprint=fp;renderTimetable(tt);}
   const busy=Boolean(s?.timetable_busy)||ttClientBusy;
-  $('timetable-message').textContent=ttClientMessage||s?.timetable_message||'Connect e-SMP to load your class timetable.';
+  const savedNote=!fresh&&tt?`Saved timetable${tt.fetched_at?' from '+displayDate(tt.fetched_at):''}. Click Refresh from e-SMP to update it.`:'';
+  $('timetable-message').textContent=ttClientMessage||(busy?s?.timetable_message:'')||savedNote||s?.timetable_message||'Connect e-SMP to load your class timetable.';
   $('timetable-connect').disabled=busy||!viewToken||viewInvalid;
   $('timetable-connect').textContent=busy?'Waiting for e-SMP…':tt?'Refresh from e-SMP':'Connect e-SMP';
   $('timetable-file').disabled=busy||!viewToken||viewInvalid;
+  $('timetable-forget').hidden=!tt;$('timetable-forget').disabled=busy;
 }
 function flipTimetable(show){
   const on=show??!$('flip-card').classList.contains('flipped');
@@ -267,6 +282,7 @@ function flipTimetable(show){
 }
 $('timetable-toggle').addEventListener('click',()=>flipTimetable());
 $('timetable-connect').addEventListener('click',()=>connectTimetable());
+$('timetable-forget').addEventListener('click',forgetTimetable);
 $('timetable-file').addEventListener('change',async()=>{
   const file=$('timetable-file').files[0];$('timetable-file').value='';if(!file)return;
   if(file.size>1900000){ttClientMessage='Choose a saved page smaller than 1.9 MB.';updateTimetable(latestState);return;}
@@ -284,4 +300,4 @@ async function postTimetable(path,payload){
   }catch{ttClientMessage='Could not reach StudySync. Try again.';}
   finally{ttClientBusy=false;updateTimetable(latestState);}
 }
-renderTimetable(null);
+updateTimetable(null);
