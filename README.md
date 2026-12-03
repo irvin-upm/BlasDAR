@@ -48,7 +48,24 @@ Python 3.12+ recommended. Run `python -m pip install -r requirements-cloud.txt` 
 
 ## 7. Tests
 
-`python -m unittest discover -s tests -v` and `node tests/test_extension.js`. The JS tests simulate Chrome APIs and a Moodle calendar. They test timestamp lookup, minimized activity URLs, origin restriction, job isolation, account matching, expired sessions and tab cleanup. Actual extension browser integration and UPM login require testing on a student's device; the test environment blocked Chromium navigation. Railway deployment has not been executed by this project package.
+`python -m unittest discover -s tests -v` `node tests/test_extension.js` and `node tests/test_gcal.js`. The JS tests simulate Chrome APIs and a Moodle calendar. They test timestamp lookup, minimized activity URLs, origin restriction, job isolation, account matching, expired sessions and tab cleanup. Actual extension browser integration and UPM login require testing on a student's device; the test environment blocked Chromium navigation. Railway deployment has not been executed by this project package.
+
+## 8. Google Calendar reminders (UPM Google accounts only)
+
+The **Connect UPM Google Calendar** button (under the sync buttons) adds every assignment or lab that PutraBLAST shows as **Not yet submitted** to the student's primary Google Calendar. Each event sits at the due time and has pop-up reminders **24 hours** and **1 hour** before it. When a later sync shows the assignment as **Submitted**, StudySync deletes its event. The calendar updates after each PutraBLAST sync and when the student clicks **Sync to Google now**.
+
+- Only UPM Google accounts are accepted: the account's Workspace domain and email must be `upm.edu.my` or a subdomain such as `student.upm.edu.my`. Any other account is refused and its token revoked before anything is written.
+- Everything runs in the student's browser. Google gives the page a token that lasts about an hour and stays in page memory; StudySync's server never sees it, nor any Google password or refresh token. After the hour, the student clicks **Reconnect Google Calendar**.
+- StudySync only touches events it created (marked with a private `studysync` property). Assignments without a due time, past-due assignments and assignments with an unknown status are not added. Disconnecting leaves the existing events in Google Calendar.
+
+Setup (once, by whoever runs the server):
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/), create a project and enable **Google Calendar API** (APIs & Services → Library).
+2. Open the **OAuth consent screen**. Choose **Internal** if the project belongs to UPM's Google Workspace, so only UPM accounts can sign in. Otherwise choose **External** and add each tester under *Test users*. Add the scopes `openid`, `email` and `https://www.googleapis.com/auth/calendar.events`.
+3. Go to **Credentials → Create credentials → OAuth client ID → Web application**. Under **Authorized JavaScript origins**, add your Railway URL (for example `https://your-app.up.railway.app`) and, for local use, `http://localhost:8765`. No redirect URI is needed.
+4. Set the variable `GOOGLE_CLIENT_ID` to the client ID (`…apps.googleusercontent.com`): in Railway under **Variables**, locally in `.env`. `GOOGLE_ALLOWED_DOMAINS` is optional, defaults to `upm.edu.my` and takes a comma-separated list. Locally, open StudySync at `http://localhost:8765`.
+
+UPM's Workspace administrators can block third-party apps; if so, the Google sign-in window shows an "access blocked" message and needs their approval.
 
 ## V11 upgrade
 

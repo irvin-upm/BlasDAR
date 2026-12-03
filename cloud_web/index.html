@@ -6,6 +6,7 @@
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>StudySync | Smart academic schedule</title>
 <link href="/style.css" rel="stylesheet"/>
+<script defer="" src="/gcal.js"></script>
 <script defer="" src="/app.js"></script>
 </head>
 <body>
@@ -124,6 +125,15 @@
 <button class="cta-primary" id="connect">Connect PutraBLAST</button>
 <button class="cta-secondary" disabled="" id="sync">Sync now</button>
 <button class="cta-secondary" hidden="" id="pause">Pause auto-sync</button>
+</div>
+<div class="gcal-card" id="gcal-card" data-state="off">
+<h4>Google Calendar reminders</h4>
+<p id="gcal-message" role="status" aria-live="polite">Loading Google Calendar sync…</p>
+<div class="sync-actions">
+<button class="cta-secondary" id="gcal-connect" type="button" disabled>Connect UPM Google Calendar</button>
+<button class="cta-secondary" id="gcal-sync" type="button" hidden>Sync to Google now</button>
+<button class="cta-secondary mini" id="gcal-disconnect" type="button" hidden>Disconnect</button>
+</div>
 </div>
 </div>
 </div>

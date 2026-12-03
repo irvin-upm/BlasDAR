@@ -93,6 +93,7 @@ function commitEvents(nextEvents, fingerprint){
   if(first&&events.length){const nearest=events.map(eventDay).filter(Boolean).sort();if(nearest.length&&!nearest.some(k=>k.startsWith(month)))month=(nearest.find(k=>k>=today())||nearest[0]).slice(0,7);}
   setOptions('course-filter',events.map(e=>e.course||'Unknown course'),'All courses');
   setOptions('type-filter',events.map(typeLabel),'All types');
+  window.StudySyncGoogle?.setEvents(events);
   render();
 }
 

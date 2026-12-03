@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from session_worker import SessionWorker
 from timetable import parse_timetable_html, MAX_HTML
+from google_config import CSP, google_config
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'data' / 'events.json'
@@ -227,7 +228,7 @@ def make_handler(engine, port=PORT):
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Referrer-Policy', 'no-referrer')
-            self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+            self.send_header('Content-Security-Policy', CSP)
             self.end_headers()
             self.wfile.write(data)
 
@@ -245,9 +246,12 @@ def make_handler(engine, port=PORT):
                     if not engine.valid_view(self.headers.get("X-StudySync-View")):
                         return self.respond(409, {"error": "Open a fresh StudySync page to sign in."})
                     return self.respond(200, engine.snapshot())
+            if path == '/api/google':
+                return self.respond(200, google_config())
             files = {'/': ('index.html', 'text/html; charset=utf-8'),
                      '/style.css': ('style.css', 'text/css; charset=utf-8'),
-                     '/app.js': ('app.js', 'text/javascript; charset=utf-8')}
+                     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+                     '/gcal.js': ('gcal.js', 'text/javascript; charset=utf-8')}
             if path in files:
                 name, mime = files[path]
                 return self.respond(200, (ROOT / 'web' / name).read_bytes(), mime)
@@ -288,6 +292,11 @@ def make_handler(engine, port=PORT):
 
 def main():
     import webbrowser
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(ROOT / '.env')  # GOOGLE_CLIENT_ID for Google Calendar sync
+    except ImportError:
+        pass
     worker = SessionWorker()
     engine = SyncEngine(fetch=worker.fetch, fetch_timetable=worker.fetch_timetable)
     server = ThreadingHTTPServer((HOST, PORT), make_handler(engine))

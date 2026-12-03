@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from models import normalize_date, classify, event_phase, safe_activity_url, SUBMISSION_STATUSES
 from calendar_feed import validate_url, parse_ics
 from timetable import parse_timetable_html
+from google_config import CSP, google_config
 
 ROOT = Path(__file__).resolve().parent / 'cloud_web'
 EXTENSION = ROOT.parent / 'chrome_extension'
@@ -207,7 +208,7 @@ def application(env, respond):
     method, path = env['REQUEST_METHOD'], env.get('PATH_INFO','/')
     def reply(code, value, mime='application/json', extra=()):
         data = json.dumps(value, ensure_ascii=False).encode() if mime=='application/json' else value
-        respond(code, [('Content-Type',mime),('Content-Length',str(len(data))),('Cache-Control','no-store'),('Referrer-Policy','no-referrer'),('X-Content-Type-Options','nosniff'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),('Permissions-Policy','camera=(), microphone=(), geolocation=()'),*extra])
+        respond(code, [('Content-Type',mime),('Content-Length',str(len(data))),('Cache-Control','no-store'),('Referrer-Policy','no-referrer'),('X-Content-Type-Options','nosniff'),('X-Frame-Options','DENY'),('Content-Security-Policy',CSP),('Permissions-Policy','camera=(), microphone=(), geolocation=()'),*extra])
         return [data]
     if method=='GET' and path=='/connector.zip':
         try:
@@ -216,7 +217,9 @@ def application(env, respond):
             return reply('503 Service Unavailable',{'error':'Set PUBLIC_ORIGIN to the Railway HTTPS domain first.'})
     if method=='GET' and path=='/health':
         return reply('200 OK', {'ok':True})
-    static={'/':('index.html','text/html; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8')}
+    if method=='GET' and path=='/api/google':
+        return reply('200 OK', google_config())
+    static={'/':('index.html','text/html; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/gcal.js':('gcal.js','text/javascript; charset=utf-8')}
     if method=='GET' and path in static:
         name,mime=static[path]
         return reply('200 OK',(ROOT/name).read_bytes(),mime)
