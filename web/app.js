@@ -140,12 +140,14 @@ function updateGate(s){
 function invalidateView(){
   viewInvalid=true;viewToken=null;repairToken++;repairRunning=false;latestState=null;
   if($('detail').open)$('detail').close();
+  ttClientBusy=false;ttClientMessage='';updateTimetable(null);
   commitEvents([], '[]');
   updateGate({signed_in:false,message:'Another StudySync page was opened, or the server restarted. Reload to sign in again.'});
   $('gate-reload').hidden=false;
 }
 function apply(s){
   latestState=s;
+  updateTimetable(s);
   updateGate(s);
   ready=Boolean(s.last_sync)||s.status==='connected'||s.status==='cached';
   updateConnectionTexts(s);
@@ -210,3 +212,76 @@ async function openView(){
   }catch{$('gate-message').textContent='Cannot reach the local connector. Start run_windows.bat, then reload.';$('gate-reload').hidden=false;}
 }
 render();openView();setInterval(state,1000);
+const TT_IMPORT_PATH='/api/timetable-import';
+// Local: the connector browser opens e-SMP; the student signs in there.
+function connectTimetable(){ttClientMessage='';return postTimetable('/api/timetable');}
+
+// ---- Class timetable (e-SMP My Timetable), shown on the back of the calendar ----
+const TT_DAYS=['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];
+let ttFingerprint='', ttClientBusy=false, ttClientMessage='';
+function slotLabel(s){const f=t=>Number(t.slice(0,2))+'.'+t.slice(3);return `${f(s.start)} - ${f(s.end)}`;}
+function defaultSlots(){return Array.from({length:15},(_,i)=>({start:String(8+i).padStart(2,'0')+':00',end:String(9+i).padStart(2,'0')+':00'}));}
+function classBlock(e){
+  const kind=String(e.kind||'').toUpperCase();
+  const b=el('div','tt-class '+(/LAB|AMALI|PRACTICAL/.test(kind)?'lab':/LECTURE|KULIAH/.test(kind)?'lecture':'other'));
+  if(e.code){b.append(el('strong','',e.code));if(e.group)b.append(el('span','',`(GROUP ${e.group})`));if(e.venue)b.append(el('span','',e.venue));if(e.kind)b.append(el('span','tt-kind',`(${e.kind})`));}
+  else b.append(el('span','',e.text||''));
+  b.title=[e.code&&e.name?e.code+' '+e.name:null,e.venue_full,e.kind].filter(Boolean).join(' · ')||e.text||'';return b;
+}
+function renderTimetable(tt){
+  const slots=Array.isArray(tt?.slots)&&tt.slots.length?tt.slots:defaultSlots(), entries=Array.isArray(tt?.entries)?tt.entries:[];
+  const head=el('tr');head.append(Object.assign(el('th','tt-corner','Time / Day'),{scope:'col'}));
+  for(const s of slots)head.append(Object.assign(el('th','tt-slot',slotLabel(s)),{scope:'col'}));
+  const thead=el('thead'),tbody=el('tbody');thead.append(head);
+  TT_DAYS.forEach((name,d)=>{
+    const tr=el('tr');tr.append(Object.assign(el('th','tt-day',name),{scope:'row'}));
+    const covering=i=>entries.filter(e=>e.day===d&&e.start<=slots[i].start&&e.end>slots[i].start);
+    for(let i=0;i<slots.length;){
+      const here=covering(i);let span=1;
+      // One class stored across several hours (a merged e-SMP cell) stays one wide cell.
+      if(here.length)while(i+span<slots.length){const next=covering(i+span);if(next.length!==here.length||next.some(e=>!here.includes(e)))break;span++;}
+      const td=el('td',here.length?'tt-cell has-class':'tt-cell');if(span>1)td.colSpan=span;
+      for(const e of here)td.append(classBlock(e));
+      tr.append(td);i+=span;
+    }
+    tbody.append(tr);
+  });
+  $('timetable').replaceChildren(thead,tbody);
+}
+function updateTimetable(s){
+  const tt=s?.timetable||null, fp=JSON.stringify(tt);
+  if(fp!==ttFingerprint){ttFingerprint=fp;renderTimetable(tt);}
+  const busy=Boolean(s?.timetable_busy)||ttClientBusy;
+  $('timetable-message').textContent=ttClientMessage||s?.timetable_message||'Connect e-SMP to load your class timetable.';
+  $('timetable-connect').disabled=busy||!viewToken||viewInvalid;
+  $('timetable-connect').textContent=busy?'Waiting for e-SMP…':tt?'Refresh from e-SMP':'Connect e-SMP';
+  $('timetable-file').disabled=busy||!viewToken||viewInvalid;
+}
+function flipTimetable(show){
+  const on=show??!$('flip-card').classList.contains('flipped');
+  $('flip-card').classList.toggle('flipped',on);
+  $('timetable-toggle').setAttribute('aria-pressed',String(on));
+  $('timetable-toggle').textContent=on?'Academic Calendar':'Class Timetable';
+  $('calendar-panel').inert=on;$('timetable-panel').inert=!on;
+  $('calendar-panel').setAttribute('aria-hidden',String(on));$('timetable-panel').setAttribute('aria-hidden',String(!on));
+}
+$('timetable-toggle').addEventListener('click',()=>flipTimetable());
+$('timetable-connect').addEventListener('click',()=>connectTimetable());
+$('timetable-file').addEventListener('change',async()=>{
+  const file=$('timetable-file').files[0];$('timetable-file').value='';if(!file)return;
+  if(file.size>1900000){ttClientMessage='Choose a saved page smaller than 1.9 MB.';updateTimetable(latestState);return;}
+  ttClientMessage='';await postTimetable(TT_IMPORT_PATH,{format:'html',content:await file.text()});
+});
+async function postTimetable(path,payload){
+  if(ttClientBusy||!viewToken||viewInvalid)return;
+  ttClientBusy=true;updateTimetable(latestState);
+  try{
+    const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-StudySync':'1','X-StudySync-View':viewToken},body:JSON.stringify(payload||{})});
+    let s;try{s=await r.json();}catch{s={error:`StudySync server error (HTTP ${r.status}). Try again in a moment.`};}
+    if(s.status){ttClientMessage='';ttClientBusy=false;apply(s);}
+    else if(r.status===409)invalidateView();
+    else ttClientMessage=s.error||'Timetable request failed.';
+  }catch{ttClientMessage='Could not reach StudySync. Try again.';}
+  finally{ttClientBusy=false;updateTimetable(latestState);}
+}
+renderTimetable(null);

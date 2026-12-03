@@ -147,3 +147,33 @@ dialog{border:var(--border);border-radius:26px;padding:24px;max-width:min(560px,
 .calendar-panel .event-chip .chip-status{font-size:11px}
 #detail-body .chip-status{position:relative;display:inline-block;padding:3px 10px;border:2px solid #121212;border-radius:999px;font-size:12px;font-weight:900;color:#fff;margin:4px 0}
 @media(max-width:640px){.calendar-panel .event-chip .chip-status{font-size:9px;padding:0 4px}}
+
+/* Class timetable: the calendar panel flips over to show it */
+.timetable-toggle{cursor:pointer;color:var(--ink);transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.timetable-toggle:hover{transform:translate(-1px,-1px);box-shadow:3px 4px 0 #121212}
+.timetable-toggle[aria-pressed="true"]{background:#121212;color:#fffbe9}
+.timetable-toggle:focus-visible{outline:3px solid #486d62;outline-offset:3px}
+.flip-card{perspective:2200px}
+.flip-inner{display:grid;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.75,.25,1)}
+.flip-inner>.flip-front,.flip-inner>.flip-back{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip-back{transform:rotateY(180deg)}
+.flip-card.flipped .flip-inner{transform:rotateY(180deg)}
+.timetable-panel{width:100%;align-self:start}
+.file-button{cursor:pointer}
+.timetable-message{margin:0 0 12px;font-size:13px;font-weight:700;line-height:1.5}
+.timetable-scroll{overflow-x:auto;border:var(--border);border-radius:16px;background:#fffdf3}
+.timetable{border-collapse:separate;border-spacing:0;width:100%;min-width:1500px;table-layout:fixed}
+.timetable th,.timetable td{border:0;border-right:2px solid #1a1a1a1c;border-bottom:2px solid #1a1a1a1c;padding:6px 4px;vertical-align:top;text-align:center}
+.timetable thead th{background:#ffe6b0;border-bottom:var(--border);font-size:11px;font-weight:900;white-space:nowrap}
+.timetable .tt-corner,.timetable .tt-day{position:sticky;left:0;z-index:1}
+.timetable .tt-corner{width:104px;text-transform:uppercase;letter-spacing:.08em}
+.timetable .tt-day{background:#ffe6b0;border-right:var(--border);text-align:left;font-size:11px;font-weight:900;letter-spacing:.08em;height:92px}
+.tt-cell.has-class{padding:4px}
+.tt-class{position:relative;display:flex;flex-direction:column;gap:1px;height:100%;padding:6px 4px;border:2px solid #121212;border-radius:10px;box-shadow:2px 2px 0 #121212;font-size:11px;line-height:1.3;overflow-wrap:normal;word-break:normal;background:#ffe28f}
+.tt-class+.tt-class{margin-top:4px}
+.tt-class strong{font-size:12px;font-weight:900}
+.tt-class .tt-kind{font-weight:800}
+.tt-class.lab{background:#ffc5d3}.tt-class.other{background:#a6edf0}
+.timetable-legend span:nth-child(1){color:#8b6100}.timetable-legend span:nth-child(2){color:#a14563}.timetable-legend span:nth-child(3){color:#167880}
+@media(prefers-reduced-motion:reduce){.flip-inner{transition:none}}
+@media(max-width:640px){.timetable .tt-corner{width:78px}.timetable .tt-day{font-size:10px}}

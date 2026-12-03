@@ -66,21 +66,46 @@ class SessionWorker:
                 job = self.jobs.get()
                 if job is None:
                     return
-                interactive, result = job
+                task, result = job
                 try:
-                    result.set_result(self._retrieve(interactive))
+                    result.set_result(task())
                 except Exception as exc:
                     result.set_exception(exc)
         finally:
             self._dispose()
 
-    def fetch(self, interactive):
+    def _submit(self, task):
         result = Future()
         with self.guard:
             if self.closed:
                 raise RuntimeError('Session worker has stopped.')
-            self.jobs.put((interactive, result))
+            self.jobs.put((task, result))
         return result.result()
+
+    def fetch(self, interactive):
+        return self._submit(lambda: self._retrieve(interactive))
+
+    def _timetable(self):
+        """Read the e-SMP MySchedule timetable in the same connector browser."""
+        if self.auth is not None:
+            try:
+                if self.auth.page.is_closed():
+                    self._dispose()
+            except Exception:
+                self._dispose()
+        if self.auth is None:
+            if self.auth_factory is None:
+                from auth import PutraBlastAuth
+                self.auth_factory = PutraBlastAuth
+            self.auth = self.auth_factory(headless=False, fresh_profile=True).__enter__()
+        from esmp import fetch_timetable
+        try:
+            return fetch_timetable(self.auth.context)
+        finally:
+            self.auth.minimize()
+
+    def fetch_timetable(self):
+        return self._submit(self._timetable)
 
     def close(self):
         with self.guard:

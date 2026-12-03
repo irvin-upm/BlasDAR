@@ -148,3 +148,36 @@ async function scrapeCalendar(expectedAccount) {
   if(String(window.M?.cfg?.userid||uid)!==uid&&uid)return stop('UPM account changed during the scan. Reconnect.');
   return {status:'done',events:result,account:uid||null};
 }
+
+// Injected into every frame of the official e-SMP tab. Returns only the
+// My Timetable timetable table; never reads form fields or passwords.
+function scrapeTimetable(mayClick){
+  if(location.origin!=='https://esmp.upm.edu.my')return null;
+  const slot=/\d{1,2}\s*[.:]\s*\d{2}\s*(?:-|–|—|to)\s*\d{1,2}\s*[.:]\s*\d{2}/i;
+  const day=/^(monday|tuesday|wednesday|thursday|friday|saturday|sunday|isnin|selasa|rabu|khamis|jumaat|sabtu|ahad)\b/i;
+  const norm=n=>n.textContent.replace(/\s+/g,' ').trim();
+  for(const t of document.querySelectorAll('table')){
+    if(t.querySelector('table'))continue;
+    const cells=[...t.querySelectorAll('td,th')];
+    // "My Timetable" course list (CODE AND COURSE NAME ... LECTURE TIME ...) or the printed day/time grid.
+    const list=cells.some(c=>/lecture\s*time/i.test(norm(c)))&&cells.some(c=>/code\s*and\s*course/i.test(norm(c)));
+    const grid=cells.filter(c=>slot.test(c.textContent)).length>=2&&cells.some(c=>day.test(c.textContent.trim()));
+    if(list||grid){
+      const html=t.outerHTML;
+      if(html.length<1500000)return {table:html};
+    }
+  }
+  const login=Boolean(document.querySelector('input[type="password"]'));
+  if(mayClick&&!login){
+    const target=/^\s*(my\s*timetable|student'?s\s*class\s*timetable|my\s*schedule|jadual\s*(waktu\s*)?saya)\s*$/i;
+    const matches=[...document.querySelectorAll('a,button,span,td,div,li')].filter(el=>el.children.length<=2&&target.test(norm(el)));
+    const visible=matches.find(el=>el.getClientRects().length);
+    if(visible){visible.click();return {clicked:true};}
+    // The entry may sit inside the collapsed "Menu": follow its address instead of clicking.
+    for(const el of matches){
+      const a=el.closest('a[href]');if(!a)continue;
+      try{const u=new URL(a.href);if(u.origin===location.origin&&/^https?:$/.test(u.protocol)){location.assign(u.href);return {clicked:true};}}catch{}
+    }
+  }
+  return {login};
+}

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "StudySync PutraBLAST Connector",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Import up to six months of your own PutraBLAST academic calendar into StudySync.",
   "minimum_chrome_version": "120",
   "permissions": [
@@ -11,7 +11,8 @@
     "alarms"
   ],
   "host_permissions": [
-    "https://putrablastdk.upm.edu.my/*"
+    "https://putrablastdk.upm.edu.my/*",
+    "https://esmp.upm.edu.my/*"
   ],
   "background": {
     "service_worker": "background.js"

@@ -142,12 +142,13 @@
 <p>Your assignments, quizzes and academic deadlines, delivered straight to your calendar.</p>
 </div>
 <div class="dashboard-status">
-<span class="timezone">MYT · Kuala Lumpur</span>
+<button type="button" class="timezone timetable-toggle" id="timetable-toggle" aria-pressed="false" aria-controls="flip-card">Class Timetable</button>
 <small class="foot-status">Cloud calendar preview</small>
 </div>
 </div>
 <div class="workspace">
-<section class="panel calendar-panel">
+<div class="flip-card" id="flip-card"><div class="flip-inner">
+<section class="panel calendar-panel flip-front" id="calendar-panel">
 <div class="panel-head">
 <div>
 <div class="eyebrow">MONTHLY VIEW</div>
@@ -195,6 +196,23 @@
 <div class="calendar-empty-note" id="calendar-empty-note">Connect PutraBLAST to import dated events.</div>
 <div class="legend"><span>● Assignment / Project</span><span>● Quiz / Test</span><span>● Attendance</span></div>
 </section>
+<section class="panel timetable-panel flip-back" id="timetable-panel" aria-hidden="true" inert>
+<div class="panel-head">
+<div>
+<div class="eyebrow">WEEKLY VIEW · E-SMP MY TIMETABLE</div>
+<h3>Class timetable</h3>
+</div>
+<div class="month-controls">
+<button class="cta-secondary mini" id="timetable-connect" type="button">Connect e-SMP</button>
+<label class="cta-secondary mini file-button">Import saved page<input id="timetable-file" type="file" accept=".html,.htm" hidden></label>
+</div>
+</div>
+<p class="timetable-message" id="timetable-message" role="status">Connect e-SMP to load your class timetable.</p>
+<div class="timetable-scroll"><table class="timetable" id="timetable"></table></div>
+<div class="legend timetable-legend"><span>● Lecture</span><span>● Lab</span><span>● Tutorial / other</span></div>
+</section>
+</div>
+</div>
 
 </div>
 </section>

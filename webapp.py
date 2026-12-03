@@ -8,9 +8,11 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from session_worker import SessionWorker
+from timetable import parse_timetable_html, MAX_HTML
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'data' / 'events.json'
+TIMETABLE = ROOT / 'data' / 'timetable.json'
 HOST, PORT = '127.0.0.1', 8765
 INTERVAL = 3600
 
@@ -27,8 +29,13 @@ def retrieve(interactive):
 
 
 class SyncEngine:
-    def __init__(self, path=DATA, fetch=retrieve, interval=INTERVAL):
+    def __init__(self, path=DATA, fetch=retrieve, interval=INTERVAL, fetch_timetable=None):
         self.path, self.fetch, self.interval = path, fetch, interval
+        self.fetch_timetable = fetch_timetable
+        self.timetable_path = path.with_name('timetable.json')
+        self.timetable = None
+        self.timetable_busy = False
+        self.timetable_message = 'Connect e-SMP to load your class timetable.'
         self.preference = path.with_name(path.stem + "_settings.json")
         self.lock = threading.RLock()
         self.events = []
@@ -51,6 +58,8 @@ class SyncEngine:
             self.events = []
             self.last_sync = self.next_sync = None
             self.auto = False
+            self.timetable = None
+            self.timetable_message = 'Connect e-SMP to load your class timetable.'
             self.status = 'not_connected'
             self.message = ('Previous request is finishing; then sign in again.' if self.busy else
                             'Sign in through the official UPM window to open your calendar.')
@@ -72,7 +81,54 @@ class SyncEngine:
         with self.lock:
             return dict(status=self.status, message=self.message, events=self.events,
                         last_sync=self.last_sync, next_sync=self.next_sync,
-                        auto_sync=self.auto, busy=self.busy, signed_in=self.signed_in, interval_minutes=self.interval // 60)
+                        auto_sync=self.auto, busy=self.busy, signed_in=self.signed_in, interval_minutes=self.interval // 60,
+                        timetable=self.timetable, timetable_busy=self.timetable_busy, timetable_message=self.timetable_message)
+
+    def _store_timetable(self, timetable):
+        self.timetable = dict(timetable, fetched_at=now())
+        self.timetable_message = f'Timetable loaded: {len(timetable["entries"])} class slots.'
+        try:
+            self.timetable_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.timetable_path.with_suffix('.tmp')
+            tmp.write_text(json.dumps(self.timetable, ensure_ascii=False, indent=2), encoding='utf-8')
+            tmp.replace(self.timetable_path)
+        except OSError:
+            print('[E-SMP] Could not save timetable file.', flush=True)
+
+    def start_timetable(self):
+        with self.lock:
+            if self.timetable_busy or self.busy or not self.signed_in or self.fetch_timetable is None:
+                return False
+            self.timetable_busy = True
+            self.timetable_message = 'Sign in on the official e-SMP window. My Timetable will open automatically; open it yourself if it does not.'
+            generation = self.generation
+        threading.Thread(target=self._run_timetable, args=(generation,), daemon=True).start()
+        return True
+
+    def _run_timetable(self, generation):
+        try:
+            timetable = self.fetch_timetable()
+            with self.lock:
+                if generation == self.generation:
+                    self._store_timetable(timetable)
+        except Exception as exc:
+            with self.lock:
+                if generation == self.generation:
+                    self.timetable_message = ('Timetable not loaded. Sign in on e-SMP and open My Timetable within 5 minutes, '
+                                              'or save the My Timetable page and import it.')
+            print('[E-SMP] Failed:', type(exc).__name__, flush=True)
+        finally:
+            with self.lock:
+                self.timetable_busy = False
+
+    def import_timetable(self, html):
+        timetable = parse_timetable_html(html)
+        with self.lock:
+            if timetable is None:
+                self.timetable_message = 'No class timetable found in that file. Save the My Timetable page itself (Ctrl+S) and try again.'
+                return False
+            self._store_timetable(timetable)
+            return True
 
     def start(self, interactive=False):
         with self.lock:
@@ -204,9 +260,22 @@ def make_handler(engine, port=PORT):
             path = urlsplit(self.path).path
             if path == '/api/open':
                 return self.respond(200, engine.open_view())
+            body = {}
+            if path == '/api/timetable-import':
+                try:
+                    length = int(self.headers.get('Content-Length') or 0)
+                    if not 0 < length <= MAX_HTML:
+                        raise ValueError()
+                    body = json.loads(self.rfile.read(length))
+                    if not isinstance(body, dict) or not isinstance(body.get('content'), str):
+                        raise ValueError()
+                except (ValueError, UnicodeError):
+                    return self.respond(400, {'error': 'Choose a saved My Timetable page under 3 MB.'})
             actions = {'/api/connect': lambda: engine.start(True),
                        '/api/sync': lambda: engine.start(False),
-                       '/api/pause': engine.pause}
+                       '/api/pause': engine.pause,
+                       '/api/timetable': engine.start_timetable,
+                       '/api/timetable-import': lambda: engine.import_timetable(body['content'])}
             if path not in actions:
                 return self.respond(404, {'error': 'Not found'})
             with engine.lock:
@@ -220,7 +289,7 @@ def make_handler(engine, port=PORT):
 def main():
     import webbrowser
     worker = SessionWorker()
-    engine = SyncEngine(fetch=worker.fetch)
+    engine = SyncEngine(fetch=worker.fetch, fetch_timetable=worker.fetch_timetable)
     server = ThreadingHTTPServer((HOST, PORT), make_handler(engine))
     threading.Thread(target=engine.scheduler, daemon=True).start()
     # A new page requires a fresh official sign-in before scheduling sync.

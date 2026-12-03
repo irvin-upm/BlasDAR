@@ -17,6 +17,7 @@ from urllib.parse import urlsplit, parse_qs
 from concurrent.futures import ThreadPoolExecutor
 from models import normalize_date, classify, event_phase, safe_activity_url, SUBMISSION_STATUSES
 from calendar_feed import validate_url, parse_ics
+from timetable import parse_timetable_html
 
 ROOT = Path(__file__).resolve().parent / 'cloud_web'
 EXTENSION = ROOT.parent / 'chrome_extension'
@@ -97,13 +98,14 @@ def sanitize_events(items):
 
 
 def snapshot(s):
-    return {k:s[k] for k in ('status','message','events','last_sync','next_sync','auto_sync','busy','signed_in','can_sync') } | {'interval_minutes':60}
+    return {k:s[k] for k in ('status','message','events','last_sync','next_sync','auto_sync','busy','signed_in','can_sync','timetable','timetable_message') } | {'interval_minutes':60, 'timetable_busy':False}
 
 
 def new_session():
     return dict(status='not_connected', message='Connect through the StudySync Chrome extension or import a calendar file.', events=[],
                 last_sync=None, next_sync=None, auto_sync=False, busy=False, signed_in=False, can_sync=False,
-                url=None, expires=time.time()+TTL, last_attempt=0, created=time.time())
+                url=None, expires=time.time()+TTL, last_attempt=0, created=time.time(),
+                timetable=None, timetable_message='Connect e-SMP to load your class timetable.', timetable_attempt=0)
 
 
 def cleanup():
@@ -228,6 +230,16 @@ def application(env, respond):
             if not isinstance(body,dict): raise ValueError()
         except (ValueError, TypeError, UnicodeError):
             return reply('400 Bad Request',{'error':'Invalid or oversized input'})
+    parsed_timetable=None
+    if method=='POST' and path=='/api/timetable':
+        # Parsed outside the global lock; only the timetable table is kept.
+        if body.get('format')!='html' or not isinstance(body.get('content'),str):
+            return reply('400 Bad Request',{'error':'Send the My Timetable page as HTML.'})
+        try:
+            parsed_timetable=parse_timetable_html(body['content'])
+        except Exception as exc:
+            print('[E-SMP] Timetable parse failed:', type(exc).__name__, flush=True)
+            return reply('500 Internal Server Error',{'error':'StudySync could not read that timetable. Try again, or import a saved My Timetable page.'})
     with LOCK:
         cleanup()
         if path=='/api/open' and method=='POST':
@@ -242,6 +254,16 @@ def application(env, respond):
             return reply('200 OK',snapshot(s))
         if method!='POST':
             return reply('404 Not Found',{'error':'Not found'})
+        if path=='/api/timetable':
+            if time.time()-s['timetable_attempt']<3:
+                return reply('429 Too Many Requests',{'error':'Please wait a moment and try again.'})
+            s['timetable_attempt']=time.time()
+            if parsed_timetable is None:
+                s['timetable_message']='No class timetable found. Open My Timetable on e-SMP, or save that page (Ctrl+S) and import it.'
+                return reply('422 Unprocessable Entity',snapshot(s))
+            s['timetable']=dict(parsed_timetable,fetched_at=stamp())
+            s['timetable_message']=f'Timetable loaded: {len(parsed_timetable["entries"])} class slots.'
+            return reply('200 OK',snapshot(s))
         if path=='/api/disconnect':
             del SESSIONS[token]; return reply('200 OK',{'ok':True})
         if path=='/api/connect':
