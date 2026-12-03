@@ -83,9 +83,10 @@ def split_classes(text):
     return [text[a:b] for a, b in zip(starts, starts[1:] + [len(text)])]
 
 
-def _rows(table):
+def _rows(table, with_own=False):
+    """Expand colspan/rowspan into a grid. with_own also returns, per row, the cells that row itself contains."""
     rows = table.select(':scope > tr, :scope > thead > tr, :scope > tbody > tr, :scope > tfoot > tr')
-    grid, pending = [], {}
+    grid, owns, pending = [], [], {}
     for tr in rows:
         out, col = [], 0
         cells = tr.find_all(['td', 'th'], recursive=False)
@@ -112,7 +113,8 @@ def _rows(table):
                     pending[col] = (cell, down - 1)
                 col += 1
         grid.append(out)
-    return grid
+        owns.append(cells)
+    return (grid, owns) if with_own else grid
 
 
 def _parse_table(table):
@@ -189,7 +191,7 @@ def _short_venue(text):
 
 
 def _parse_list_table(table):
-    grid = _rows(table)
+    grid, owns = _rows(table, with_own=True)
     header_at = columns = None
     for i, row in enumerate(grid):
         names = [_clean(c.get_text(' ', strip=True), 60) for c in row]
@@ -213,7 +215,7 @@ def _parse_list_table(table):
         c = columns.get(key)
         return row[c].get_text(' ', strip=True) if c is not None and c < len(row) else ''
 
-    for row in grid[header_at + 1:]:
+    for row, own in zip(grid[header_at + 1:], owns[header_at + 1:]):
         course = _clean(cell(row, 'course'), 200)
         code = COURSE_CODE.search(course)
         if not code:
@@ -225,10 +227,25 @@ def _parse_list_table(table):
         if name.startswith('(') and name.endswith(')'):
             name = name[1:-1]
         name = _clean(name, 120) or None
-        for kind, time_key, group_key, place_key in (('LECTURE', 'lecture_time', 'lecture_group', 'venue'),
-                                                      ('LAB', 'lab_time', 'lab_group', 'lab_location')):
-            group = _clean(cell(row, group_key), 20) or None
-            place = _clean(cell(row, place_key), 200)
+        lab_group = _clean(cell(row, 'lab_group'), 20)
+        lab_place = _clean(cell(row, 'lab_location'), 200)
+        # Credits '3(2+1)': the '+1' is the lab part. '3(3+0)' means the course has no lab,
+        # so a time that lands in the Lab Time column (a split second lecture row) is a lecture.
+        credit = re.search(r'\(\s*\d+\s*\+\s*(\d+)\s*\)', course)
+        has_lab = int(credit.group(1)) > 0 if credit else bool(lab_group or lab_place)
+        # Venue-like text in this row's own cells ('A3-10 - BILIK KULIAH ...'), for split rows.
+        own_places = [t for t in (_clean(c.get_text(' ', strip=True), 200) for c in own)
+                      if ' - ' in t and not COURSE_CODE.match(t) and not TIME_CODE.fullmatch(t.upper())]
+        for column, time_key in (('LECTURE', 'lecture_time'), ('LAB', 'lab_time')):
+            kind = 'LAB' if column == 'LAB' and has_lab else 'LECTURE'
+            if kind == 'LAB':
+                group, place = lab_group or None, lab_place
+            else:
+                group = _clean(cell(row, 'lecture_group'), 20) or None
+                place = _clean(cell(row, 'venue'), 200)
+                if column == 'LAB' or (columns.get('venue') is not None and columns['venue'] < len(row)
+                                       and not any(row[columns['venue']] is c for c in own) and own_places):
+                    place = next((t for t in own_places if t != lab_place), place)
             for day, start, end in parse_time_codes(cell(row, time_key)):
                 # One entry per hour, like the e-SMP printed timetable.
                 for hour in range(start, end):

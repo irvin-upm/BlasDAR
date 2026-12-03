@@ -46,6 +46,23 @@ class ParserTests(unittest.TestCase):
         self.assertEqual((tue['group'], tue['venue'], tue['name']), ('3', 'A1-10', 'INTRODUCTION TO SAMPLE DATA'))
         self.assertEqual(len(t['entries']), 18)
 
+    def test_split_row_time_in_lab_column_is_a_lecture(self):
+        # On the real page the second lecture row of a split course can shift, so its time
+        # lands under LAB TIME. A course with no lab hours (3+0) must still get a lecture.
+        head = ('<table><tr><th>NO.</th><th>CODE AND COURSE NAME</th><th>LECTURE GROUP</th><th>LECTURE TIME</th>'
+                '<th>NOTES FOR STUDENT</th><th>VENUE</th><th>LAB GROUP</th><th>LAB TIME</th><th>LAB LOCATION</th></tr>')
+        rows = ('<tr><td rowspan="2">1</td><td rowspan="2">ABC1101 - (SAMPLE) 3(3+0)</td><td rowspan="2">8</td>'
+                '<td>S08</td><td></td><td>A1-04 - BILIK KULIAH (A1-04)</td><td></td><td></td><td></td></tr>'
+                '<tr><td></td><td></td><td></td><td></td><td>K08-10</td><td></td><td>A3-10 - BILIK KULIAH (A3-10)</td></tr>'
+                '<tr><td>2</td><td>DEF2202 - (SAMPLE LAB COURSE) 3(2+1)</td><td>9</td><td>I14-16</td><td></td>'
+                '<td>BK2(FAKE) - BILIK 2</td><td>10</td><td>R14-17</td><td>LAB1 FAKE - SAMPLE LAB</td></tr></table>')
+        t = parse_timetable_html(head + rows)
+        abc = [(e['kind'], e['day'], e['start'], e['group'], e['venue']) for e in t['entries'] if e['code'] == 'ABC1101']
+        self.assertEqual(sorted(abc), [('LECTURE', 1, '08:00', '8', 'A1-04'),
+                                       ('LECTURE', 3, '08:00', '8', 'A3-10'), ('LECTURE', 3, '09:00', '8', 'A3-10')])
+        labs = [(e['day'], e['start'], e['group'], e['venue']) for e in t['entries'] if e['kind'] == 'LAB']
+        self.assertEqual(labs, [(2, '14:00', '10', 'LAB1 FAKE'), (2, '15:00', '10', 'LAB1 FAKE'), (2, '16:00', '10', 'LAB1 FAKE')])
+
     def test_time_codes(self):
         from timetable import parse_time_codes
         self.assertEqual(parse_time_codes('S08'), [(1, 8, 9)])
