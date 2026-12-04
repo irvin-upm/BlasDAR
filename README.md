@@ -50,13 +50,19 @@ Python 3.12+ recommended. Run `python -m pip install -r requirements-cloud.txt` 
 
 `python -m unittest discover -s tests -v` `node tests/test_extension.js` and `node tests/test_gcal.js`. The JS tests simulate Chrome APIs and a Moodle calendar. They test timestamp lookup, minimized activity URLs, origin restriction, job isolation, account matching, expired sessions and tab cleanup. Actual extension browser integration and UPM login require testing on a student's device; the test environment blocked Chromium navigation. Railway deployment has not been executed by this project package.
 
-## 8. Google Calendar reminders (UPM Google accounts only)
+## 8. Google Calendar link (UPM Google accounts only)
 
-The **Connect UPM Google Calendar** button (under the sync buttons) adds every assignment or lab that PutraBLAST shows as **Not yet submitted** to the student's primary Google Calendar. Each event sits at the due time and has pop-up reminders **24 hours** and **1 hour** before it. When a later sync shows the assignment as **Submitted**, StudySync deletes its event. The calendar updates after each PutraBLAST sync and when the student clicks **Sync to Google now**.
+The **Connect UPM Google Calendar** button (under the sync buttons) links the student's UPM Google Calendar both ways:
+
+- **Assignments → Google:** every assignment or lab that PutraBLAST shows as **Not yet submitted** becomes an event at its due time, with pop-up reminders **24 hours** and **1 hour** before. When a later sync shows it **Submitted**, StudySync deletes the event. If the due date changes, the event moves.
+- **Attendance → Google:** every upcoming attendance session (the PutraBLAST attendance activity, or a calendar event titled attendance/kehadiran) becomes an event named `Attendance open · …` at the session start, with a pop-up **the moment it opens**, so the student can take attendance.
+- **Google → StudySync:** the student's own Google Calendar events (Google Meet calls, meetings, holidays…) from last month to six months ahead appear in **pink** on the StudySync calendar, with *Join Google Meet* and *Open in Google Calendar* links. Events StudySync created itself are not shown twice. They stay in this browser between visits, until **Disconnect**.
+
+Everything updates after each PutraBLAST sync and when the student clicks **Sync to Google now**.
 
 - Only UPM Google accounts are accepted: the account's Workspace domain and email must be `upm.edu.my` or a subdomain such as `student.upm.edu.my`. Any other account is refused and its token revoked before anything is written.
 - Everything runs in the student's browser. Google gives the page a token that lasts about an hour and stays in page memory; StudySync's server never sees it, nor any Google password or refresh token. After the hour, the student clicks **Reconnect Google Calendar**.
-- StudySync only touches events it created (marked with a private `studysync` property). Assignments without a due time, past-due assignments and assignments with an unknown status are not added. Disconnecting leaves the existing events in Google Calendar.
+- StudySync only touches events it created (marked with a private `studysync` property). Assignments without a due time, past-due assignments or attendance sessions, and assignments with an unknown status are not added. Disconnecting removes the pink Google events from StudySync but leaves the events StudySync added in Google Calendar.
 
 Setup (once, by whoever runs the server):
 

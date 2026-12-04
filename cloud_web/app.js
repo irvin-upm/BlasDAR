@@ -40,24 +40,33 @@ const dateFmt = new Intl.DateTimeFormat('en-MY',{timeZone:zone,dateStyle:'medium
 function dayKey(date){const p=Object.fromEntries(dayFmt.formatToParts(date).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`;}
 function key(y,m,d){return new Date(Date.UTC(y,m,d)).toISOString().slice(0,10);}
 function eventDay(e){const v=e.due_date||e.event_date;if(typeof v!=='string')return null;if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;const d=new Date(v);return Number.isNaN(+d)?null:dayKey(d);}
-function eventTime(e){const v=e.due_date||e.event_date;if(!v||/^\d{4}-\d{2}-\d{2}$/.test(v))return 'Time not specified';const d=new Date(v);return Number.isNaN(+d)?'Time not specified':new Intl.DateTimeFormat('en-MY',{timeZone:zone,hour:'numeric',minute:'2-digit'}).format(d);}
+function eventTime(e){const v=e.due_date||e.event_date;if(!v||/^\d{4}-\d{2}-\d{2}$/.test(v))return e.source==='google'&&v?'All day':'Time not specified';const d=new Date(v);return Number.isNaN(+d)?'Time not specified':new Intl.DateTimeFormat('en-MY',{timeZone:zone,hour:'numeric',minute:'2-digit'}).format(d);}
 function displayDate(v){if(!v)return 'Date not verified';if(/^\d{4}-\d{2}-\d{2}$/.test(v))return `${v} · time unspecified`;const d=new Date(v);return Number.isNaN(+d)?'Date not verified':dateFmt.format(d);}
 const today=()=>dayKey(new Date());
 const currentMonth=()=>today().slice(0,7);
 let month=currentMonth(), selected=null;
+let googleEvents=[];
+const allEvents=()=>events.concat(googleEvents);
 let events=[], lastFingerprint='', ready=false, pending=false;
 let prevBusy=false, repairRunning=false, lastStamp=null, initialized=false, requestInFlight=false, latestState=null, repairToken=0;
 
 function el(tag, cls, txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function btn(cls,txt,fn){const n=el('button',cls,txt);n.type='button';n.addEventListener('click',fn);return n;}
-function group(e){return ['Quiz','Test'].includes(e.assessment_type)?'quiz':['Assignment','Project','Lab','Presentation'].includes(e.assessment_type)?'assignment':'other';}
+function group(e){return e.source==='google'?'google':['Quiz','Test'].includes(e.assessment_type)?'quiz':['Assignment','Project','Lab','Presentation'].includes(e.assessment_type)?'assignment':'other';}
 function typeLabel(e){return !e.assessment_type||e.assessment_type==='Other'?'Attendance':e.assessment_type;}
 const STATUS_TEXT={submitted:'Submitted',not_submitted:'Not yet submitted'};
 function statusBadge(e){const t=STATUS_TEXT[e.submission_status];return t?el('span','chip-status '+e.submission_status.replace('_','-'),t):null;}
-function phase(e){return e.due_date?'Deadline':e.phase==='opening'?'Opening':e.phase==='cutoff'?'Cut-off':e.phase==='deadline'?'Deadline · date unverified':'Calendar event';}
-function filtered(){return events.filter(e=>(!$('course-filter').value||(e.course||'Unknown course')===$('course-filter').value)&&(!$('type-filter').value||typeLabel(e)===$('type-filter').value));}
+function phase(e){return e.source==='google'?'Google Calendar':e.due_date?'Deadline':e.phase==='opening'?'Opening':e.phase==='cutoff'?'Cut-off':e.phase==='deadline'?'Deadline · date unverified':'Calendar event';}
+function filtered(){return allEvents().filter(e=>(!$('course-filter').value||(e.course||'Unknown course')===$('course-filter').value)&&(!$('type-filter').value||typeLabel(e)===$('type-filter').value));}
 function setOptions(id,values,label){const s=$(id),old=s.value;s.replaceChildren(new Option(label,''),...Array.from(new Set(values)).sort().map(v=>new Option(v,v)));if([...s.options].some(o=>o.value===old))s.value=old;}
-function detail(e){const body=$('detail-body');body.replaceChildren(el('div','eyebrow',phase(e)),el('h2','',e.title||'Untitled'),...(statusBadge(e)?[statusBadge(e)]:[]),el('p','',e.course||'Unknown course'),el('p','',displayDate(e.due_date||e.event_date)),el('p','',e.date_source?'Date source: '+e.date_source:'Date source: not recorded'),el('p','',e.description||e.raw_text||'No additional details.'));try{const u=new URL(e.activity_url);if(u.origin==='https://putrablastdk.upm.edu.my'&&u.pathname.startsWith('/mod/')){const a=el('a','','Open activity on PutraBLAST');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';body.append(a);}}catch{}$('detail').showModal();}
+function detail(e){const body=$('detail-body');body.replaceChildren(el('div','eyebrow',phase(e)),el('h2','',e.title||'Untitled'),...(statusBadge(e)?[statusBadge(e)]:[]),el('p','',e.course||'Unknown course'),el('p','',displayDate(e.due_date||e.event_date)),el('p','',e.date_source?'Date source: '+e.date_source:'Date source: not recorded'),el('p','',e.description||e.raw_text||'No additional details.'));try{const u=new URL(e.activity_url);if(e.source!=='google'&&u.origin==='https://putrablastdk.upm.edu.my'&&u.pathname.startsWith('/mod/')){const a=el('a','','Open activity on PutraBLAST');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';body.append(a);}}catch{}if(e.source==='google')googleDetail(e,body);$('detail').showModal();}
+// Google Calendar events (from gcal.js): location, Meet call and a link back to Google Calendar.
+function googleDetail(e,body){
+  if(e.location)body.append(el('p','','Location: '+e.location));
+  for(const [url,text,host] of [[e.meet_url,'Join Google Meet',['meet.google.com']],[e.google_url,'Open in Google Calendar',['www.google.com','calendar.google.com']]]){
+    try{const u=new URL(url);if(u.protocol!=='https:'||!host.includes(u.hostname))continue;const a=el('a','google-link',text);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';body.append(a);}catch{}
+  }
+}
 function selectDay(day){selected=selected===day?null:day;render();}
 
 function renderCalendar(items){
@@ -86,13 +95,14 @@ function render(){
   renderCalendar(filtered());
 }
 
+function refreshOptions(){setOptions('course-filter',allEvents().map(e=>e.course||'Unknown course'),'All courses');setOptions('type-filter',allEvents().map(typeLabel),'All types');}
+
 function commitEvents(nextEvents, fingerprint){
   const first=!events.some(e=>eventDay(e));
   events=nextEvents||[];
   lastFingerprint=fingerprint;
   if(first&&events.length){const nearest=events.map(eventDay).filter(Boolean).sort();if(nearest.length&&!nearest.some(k=>k.startsWith(month)))month=(nearest.find(k=>k>=today())||nearest[0]).slice(0,7);}
-  setOptions('course-filter',events.map(e=>e.course||'Unknown course'),'All courses');
-  setOptions('type-filter',events.map(typeLabel),'All types');
+  refreshOptions();
   window.StudySyncGoogle?.setEvents(events);
   render();
 }
@@ -405,3 +415,4 @@ async function postTimetable(path,payload){
   finally{ttClientBusy=false;updateTimetable(latestState);}
 }
 updateTimetable(null);
+window.StudySyncGoogle?.onGoogleEvents(list=>{googleEvents=Array.isArray(list)?list:[];refreshOptions();render();});

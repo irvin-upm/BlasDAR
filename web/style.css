@@ -179,3 +179,4 @@ dialog{border:var(--border);border-radius:26px;padding:24px;max-width:min(560px,
 @media(max-width:640px){.timetable .tt-corner{width:78px}.timetable .tt-day{font-size:10px}}
 
 .gcal-card{margin-top:18px;padding-top:16px;border-top:2px dashed #12121240}.gcal-card h4{margin:0 0 6px;font-size:18px;letter-spacing:-.02em}.gcal-card p{margin:0 0 12px}.gcal-card[data-state=error] p{color:#c62828;font-weight:700}.gcal-card[data-state=on] p{color:#1f8a4c}
+.event-chip.google{background:#ff79bd}.legend:not(.timetable-legend) span:nth-child(4){color:#c2185b}#detail-body .google-link{display:block;margin-top:8px}

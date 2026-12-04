@@ -1,6 +1,10 @@
 'use strict';
-// Google Calendar reminders for assignments that are not yet submitted.
-// Only UPM Google accounts are accepted. Google gives this page a short-lived
+// Two-way Google Calendar link (UPM Google accounts only):
+//  * StudySync -> Google: not-yet-submitted assignments (reminders 24 h and 1 h before
+//    the due time) and upcoming attendance sessions (reminder when attendance opens).
+//  * Google -> StudySync: the student's own Google Calendar events (Meet calls and so on),
+//    shown in pink on the StudySync calendar.
+// Google gives this page a short-lived Google gives this page a short-lived
 // access token, kept in memory only and never sent to the StudySync server.
 (() => {
   const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
@@ -9,14 +13,30 @@
   const USERINFO = 'https://www.googleapis.com/oauth2/v3/userinfo';
   const PUTRABLAST = 'https://putrablastdk.upm.edu.my';
   const PREF = 'studysync-google-v1';
-  const REMINDERS = [1440, 60]; // minutes before the due time: 24 hours and 1 hour
+  const GOOGLE_CACHE = 'studysync-google-events-v1';
+  const DUE_REMINDERS = [1440, 60]; // minutes before the due time: 24 hours and 1 hour
+  const OPEN_REMINDERS = [0];       // attendance: notify the moment the session opens
+  const MAX_GOOGLE_EVENTS = 500;
   const $g = id => document.getElementById(id);
   let config = null, client = null, token = null, expiry = 0, account = null;
+  let googleList = [], listeners = [];
   let latest = null, running = false, again = false, timer = null, expiryTimer = null, lastMode = 'off', lastMessage = '';
 
   function pref() { try { return JSON.parse(localStorage.getItem(PREF) || 'null') || {}; } catch { return {}; } }
   function savePref(v) { try { v ? localStorage.setItem(PREF, JSON.stringify(v)) : localStorage.removeItem(PREF); } catch {} }
   const connected = () => Boolean(token && Date.now() < expiry);
+
+  // Google events stay in this browser between visits (like the class timetable) until Disconnect.
+  function publish(list) { googleList = list; for (const fn of listeners) { try { fn(list); } catch {} } }
+  function loadGoogleCache() {
+    try {
+      const c = JSON.parse(localStorage.getItem(GOOGLE_CACHE) || 'null');
+      return c && c.email === pref().email && Array.isArray(c.events) ? c.events : [];
+    } catch { return []; }
+  }
+  function saveGoogleCache(list) {
+    try { list ? localStorage.setItem(GOOGLE_CACHE, JSON.stringify({ email: account, events: list })) : localStorage.removeItem(GOOGLE_CACHE); } catch {}
+  }
 
   function show(message, mode) {
     lastMessage = message ?? lastMessage; lastMode = mode || lastMode;
@@ -63,7 +83,7 @@
     });
     const known = pref().email;
     show(known ? `Reconnect ${known} to keep your Google Calendar reminders up to date.`
-      : 'Put your not-yet-submitted assignments in your UPM Google Calendar, with reminders 24 hours and 1 hour before they are due.', 'off');
+      : 'Link your UPM Google Calendar: unsubmitted assignments (reminders 24 h and 1 h before) and attendance (reminder when it opens) go to Google; your Google events show here in pink.', 'off');
   }
 
   function connect() {
@@ -85,6 +105,7 @@
       revoke(r.access_token); token = null;
       return show(`Only UPM Google accounts (@${config.domains.join(', @')} and its subdomains) can be used. Choose your UPM account and try again.`, 'error');
     }
+    if (pref().email && pref().email !== info.email) { saveGoogleCache(null); publish([]); }
     token = r.access_token; account = info.email;
     expiry = Date.now() + Math.max(60, (Number(r.expires_in) || 3600) - 120) * 1000;
     clearTimeout(expiryTimer);
@@ -96,48 +117,64 @@
   function disconnect() {
     if (token) revoke(token);
     token = null; account = null; clearTimeout(expiryTimer); clearTimeout(timer); savePref(null);
-    show('Disconnected. Events already added stay in Google Calendar until you delete them there.', 'off');
+    saveGoogleCache(null); publish([]);
+    show('Disconnected. Your Google events are no longer shown here. Events StudySync added stay in Google Calendar until you delete them there.', 'off');
   }
 
-  // ---- Planning: which assignments belong in Google Calendar ----
-  function assignmentKey(e) {
+  // ---- Planning: what StudySync puts in Google Calendar ----
+  function activity(e, mod) {
     try {
       const u = new URL(e.activity_url);
       const id = u.searchParams.get('id') || '';
-      return u.origin === PUTRABLAST && u.pathname.startsWith('/mod/assign/') && /^\d{1,12}$/.test(id) ? 'assign-' + id : null;
+      return u.origin === PUTRABLAST && u.pathname.startsWith(`/mod/${mod}/`) && /^\d{1,12}$/.test(id) ? id : null;
     } catch { return null; }
   }
-  function dueAt(e) {
-    const v = e.due_date;
-    if (typeof v !== 'string' || /^\d{4}-\d{2}-\d{2}$/.test(v)) return null; // needs a real due time for the reminders
+  function timed(v) {
+    if (typeof v !== 'string' || /^\d{4}-\d{2}-\d{2}$/.test(v)) return null; // reminders need a real time
     const d = new Date(v);
     return Number.isNaN(+d) ? null : d;
+  }
+  // Attendance sessions: the Moodle attendance activity, or an event titled attendance/kehadiran.
+  // ("Attendance" is also the catch-all type, so the type alone is not enough.)
+  function attendanceKey(e) {
+    const cm = activity(e, 'attendance');
+    if (!cm && !/\b(attendance|kehadiran)\b/i.test(String(e.title || ''))) return null;
+    const at = timed(e.event_date);
+    if (!at) return null;
+    // One activity has many sessions: the Moodle calendar event id tells them apart.
+    return /^\d{1,15}$/.test(String(e.id || '')) ? 'attendance-' + e.id : `attendance-${cm || 'x'}-${+at / 60000}`;
   }
   function plan(list) {
     const want = new Map(), submitted = new Set();
     for (const e of list) {
-      const k = assignmentKey(e);
-      if (!k) continue;
-      if (e.submission_status === 'submitted') { submitted.add(k); continue; }
-      if (e.submission_status !== 'not_submitted') continue;
-      const due = dueAt(e);
-      if (due && (!want.has(k) || due > want.get(k).due)) want.set(k, { e, due });
+      const assign = activity(e, 'assign');
+      if (assign) {
+        const k = 'assign-' + assign;
+        if (e.submission_status === 'submitted') { submitted.add(k); continue; }
+        if (e.submission_status !== 'not_submitted') continue;
+        const at = timed(e.due_date);
+        if (at && (!want.has(k) || at > want.get(k).at)) want.set(k, { kind: 'assignment', e, at });
+        continue;
+      }
+      const k = attendanceKey(e);
+      if (k) want.set(k, { kind: 'attendance', e, at: timed(e.event_date) });
     }
     for (const k of submitted) want.delete(k);
     return { want, submitted };
   }
-  function eventBody(k, { e, due }) {
-    const iso = due.toISOString(), title = String(e.title || 'Assignment').slice(0, 200);
+  function eventBody(k, { kind, e, at }) {
+    const iso = at.toISOString(), title = String(e.title || (kind === 'attendance' ? 'Attendance' : 'Assignment')).slice(0, 200);
     const code = String(e.course || '').match(/\b[A-Z]{3}\s?\d{4}[A-Z]?\b/)?.[0];
-    const url = assignmentKey(e) ? e.activity_url : null;
+    const url = activity(e, kind === 'attendance' ? 'attendance' : 'assign') ? e.activity_url : null;
+    const attendance = kind === 'attendance';
     const body = {
-      summary: (code ? code + ' · ' : '') + title,
-      description: [e.course, 'Status: Not yet submitted', url].filter(Boolean).join('\n') +
-        '\n\nAdded by StudySync. It is removed from this calendar once StudySync sees the assignment submitted.',
+      summary: (attendance ? 'Attendance open · ' : '') + (code ? code + ' · ' : '') + title,
+      description: [e.course, attendance ? 'Attendance opens now: take it on PutraBLAST.' : 'Status: Not yet submitted', url].filter(Boolean).join('\n') +
+        (attendance ? '\n\nAdded by StudySync.' : '\n\nAdded by StudySync. It is removed from this calendar once StudySync sees the assignment submitted.'),
       start: { dateTime: iso, timeZone: 'Asia/Kuala_Lumpur' },
       end: { dateTime: iso, timeZone: 'Asia/Kuala_Lumpur' },
       transparency: 'transparent',
-      reminders: { useDefault: false, overrides: REMINDERS.map(minutes => ({ method: 'popup', minutes })) },
+      reminders: { useDefault: false, overrides: (attendance ? OPEN_REMINDERS : DUE_REMINDERS).map(minutes => ({ method: 'popup', minutes })) },
       extendedProperties: { private: { studysync: '1', studysyncKey: k } },
     };
     if (url) body.source = { title: 'PutraBLAST', url };
@@ -184,17 +221,56 @@
 
   async function syncEvents(list) {
     const { want, submitted } = plan(list), have = await existing(), now = Date.now();
-    const r = { added: 0, updated: 0, removed: 0, upcoming: 0 };
+    const r = { added: 0, updated: 0, removed: 0, assignments: 0, attendance: 0 };
     for (const [k, ev] of have) {
       if (submitted.has(k)) { await api('DELETE', eventUrl(ev.id)); r.removed++; }
     }
     for (const [k, item] of want) {
       const body = eventBody(k, item), ev = have.get(k);
-      if (+item.due > now) r.upcoming++;
+      if (+item.at > now) r[item.kind === 'attendance' ? 'attendance' : 'assignments']++;
       if (ev) { if (changed(ev, body)) { await api('PATCH', eventUrl(ev.id), body); r.updated++; } }
-      else if (+item.due > now) { await api('POST', CAL, body); r.added++; }
+      else if (+item.at > now) { await api('POST', CAL, body); r.added++; }
     }
     return r;
+  }
+
+  // ---- Google -> StudySync: the student's own calendar events ----
+  function plainText(v) {
+    return String(v || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n').replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+      .replace(/\n{3,}/g, '\n\n').trim().slice(0, 2000);
+  }
+  function httpsLink(v, hosts) {
+    try { const u = new URL(v); return u.protocol === 'https:' && hosts.includes(u.hostname) ? u.href : null; } catch { return null; }
+  }
+  function fromGoogle(ev) {
+    const meet = ev.hangoutLink || ev.conferenceData?.entryPoints?.find(p => p.entryPointType === 'video')?.uri;
+    return {
+      id: 'google-' + ev.id, source: 'google', title: String(ev.summary || '(No title)').slice(0, 300),
+      course: 'Google Calendar', assessment_type: 'Google Calendar', phase: 'google', date_source: 'Your Google Calendar',
+      event_date: ev.start?.dateTime || ev.start?.date || null, end_date: ev.end?.dateTime || ev.end?.date || null, due_date: null,
+      description: plainText(ev.description) || null, location: ev.location ? String(ev.location).slice(0, 300) : null,
+      meet_url: httpsLink(meet, ['meet.google.com']), google_url: httpsLink(ev.htmlLink, ['www.google.com', 'calendar.google.com']),
+    };
+  }
+  async function readGoogle() {
+    const now = new Date(), from = new Date(now.getFullYear(), now.getMonth() - 1, 1), to = new Date(now.getFullYear(), now.getMonth() + 7, 1);
+    const out = [];
+    let page = '';
+    do {
+      const q = new URLSearchParams({ singleEvents: 'true', orderBy: 'startTime', showDeleted: 'false', maxResults: '250',
+        timeMin: from.toISOString(), timeMax: to.toISOString(),
+        fields: 'items(id,status,summary,description,location,start,end,hangoutLink,htmlLink,conferenceData(entryPoints(uri,entryPointType)),extendedProperties),nextPageToken' });
+      if (page) q.set('pageToken', page);
+      const r = await api('GET', CAL + '?' + q);
+      for (const ev of r.items || []) {
+        // Skip what StudySync itself added: those already appear as PutraBLAST items.
+        if (ev.status === 'cancelled' || ev.extendedProperties?.private?.studysync) continue;
+        if (out.length < MAX_GOOGLE_EVENTS) out.push(fromGoogle(ev));
+      }
+      page = out.length < MAX_GOOGLE_EVENTS ? r.nextPageToken || '' : '';
+    } while (page);
+    return out;
   }
 
   function queueSync(delay = 1500) { clearTimeout(timer); timer = setTimeout(runSync, delay); }
@@ -206,18 +282,22 @@
       if (pref().email) show(`Google connection expired. Reconnect ${pref().email} to sync again.`, 'off');
       return;
     }
-    if (!latest) return show(`Connected as ${account}. Waiting for your PutraBLAST calendar…`, 'on');
     running = true;
     show('Updating your Google Calendar…', 'busy');
     let message, mode = 'on';
     try {
+      const shown = await readGoogle();
+      saveGoogleCache(shown); publish(shown);
+      if (!latest) throw Object.assign(new Error(''), { waiting: shown.length });
       const r = await syncEvents(latest);
       const changes = [r.added && `${r.added} added`, r.updated && `${r.updated} updated`, r.removed && `${r.removed} removed (submitted)`].filter(Boolean);
       const when = new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuala_Lumpur', hour: 'numeric', minute: '2-digit' }).format(new Date());
-      message = `Connected as ${account}. ${r.upcoming} unsubmitted assignment${r.upcoming === 1 ? '' : 's'} with reminders` +
-        (changes.length ? ` · ${changes.join(', ')}` : ' · no changes') + ` · synced ${when}.`;
+      const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+      message = `Connected as ${account}. To Google: ${plural(r.assignments, 'unsubmitted assignment')}, ${plural(r.attendance, 'attendance session')}` +
+        (changes.length ? ` (${changes.join(', ')})` : ' (no changes)') + `. From Google: ${plural(shown.length, 'event')} shown in pink. Synced ${when}.`;
     } catch (err) {
-      if (err.status === 401) { token = null; message = `Google connection expired. Reconnect ${account || ''} to sync again.`; mode = 'off'; }
+      if (err.waiting !== undefined) message = `Connected as ${account}. ${err.waiting} Google events shown in pink. Waiting for your PutraBLAST calendar…`;
+      else if (err.status === 401) { token = null; message = `Google connection expired. Reconnect ${account || ''} to sync again.`; mode = 'off'; }
       else { message = `Google Calendar sync failed: ${err.message || 'unknown error'}. Try "Sync to Google now".`; mode = 'error'; }
     } finally {
       running = false;
@@ -232,7 +312,11 @@
     if (connected()) queueSync();
   }
 
-  window.StudySyncGoogle = { setEvents };
+  // app.js subscribes to show Google events on the StudySync calendar.
+  function onGoogleEvents(fn) { listeners.push(fn); fn(googleList); }
+
+  window.StudySyncGoogle = { setEvents, onGoogleEvents };
+  googleList = pref().email ? loadGoogleCache() : [];
   $g('gcal-connect').addEventListener('click', connect);
   $g('gcal-sync').addEventListener('click', () => queueSync(0));
   $g('gcal-disconnect').addEventListener('click', disconnect);
