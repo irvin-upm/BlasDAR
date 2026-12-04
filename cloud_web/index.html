@@ -1,238 +1,1621 @@
-<!DOCTYPE html>
+<!doctype html>
 
 <html lang="en">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>StudySync | Smart academic schedule</title>
-<link href="/style.css" rel="stylesheet"/>
-<script defer="" src="/gcal.js"></script>
-<script defer="" src="/app.js"></script>
-</head>
-<body>
-<section id="login-gate" class="login-gate" aria-labelledby="gate-heading">
-  <div class="gate-card">
-    <div class="gate-brand"><span class="brand-badge">S</span> study sync.</div>
-    <div class="gate-art" aria-hidden="true"><svg viewBox="0 0 340 140"><g stroke="#242421" stroke-width="3" stroke-linejoin="round"><rect x="16" y="99" width="308" height="24" rx="12" fill="#746f61"/><path d="M29 111H311" stroke="#e1cfac" stroke-width="9" stroke-dasharray="13 8"/><rect x="30" y="37" width="88" height="62" rx="10" fill="#708377"/><rect x="44" y="49" width="30" height="23" rx="3" fill="#b3e5d2"/><circle cx="93" cy="60" r="7" fill="#f6c94f"/><rect x="110" y="12" width="202" height="14" rx="7" fill="#737a6b"/><path d="M295 26V98" stroke="#737a6b" stroke-width="10"/><rect x="192" y="10" width="38" height="27" rx="6" fill="#e6a856"/><path d="M211 37V63M201 63H221V75L215 81M201 75L207 81" fill="none" stroke-width="5"/><rect x="170" y="76" width="35" height="23" rx="4" fill="#f0c967"/><rect x="244" y="76" width="35" height="23" rx="4" fill="#a6d6c3"/></g></svg></div>
-    <div class="eyebrow">YOUR ACADEMIC WORKSPACE</div>
-    <h1 id="gate-heading">Clock in.</h1>
-    <p>Sign in on the official UPM website. By connecting, you allow the Chrome connector to import up to six months of your own academic event records into this temporary StudySync workspace.</p>
-    <div class="connector-status" id="connector-status" role="status">Checking Chrome connector…</div>
-    <button id="gate-connect" class="cta-primary" disabled>Continue with UPM-ID →</button>
-    <button id="cancel-connector" class="cta-secondary" hidden>Cancel connection</button>
-    <details class="connector-install" id="connector-install">
-      <summary>First time? Install the Chrome connector</summary>
-      <a class="cta-secondary export-link" href="/connector.zip" download>Download Chrome connector ↓</a>
-      <ol><li>Extract the downloaded ZIP.</li><li>Open <strong>chrome://extensions</strong> in Chrome.</li><li>Enable Developer mode → Load unpacked.</li><li>Select the extracted <strong>chrome_extension</strong> folder.</li><li>Refresh this StudySync page.</li></ol>
-    </details>
-    <details class="connector-install" id="fallback-options"><summary>Other import options</summary>
-      <a class="cta-secondary export-link" href="https://putrablastdk.upm.edu.my/calendar/export.php" target="_blank" rel="noopener noreferrer">Open official calendar export ↗</a>
-      <label class="gate-label" for="feed-url">Private calendar subscription URL</label>
-      <input id="feed-url" type="password" autocomplete="off" spellcheck="false" placeholder="Paste generated calendar URL">
-      <button id="feed-connect" class="cta-secondary" disabled>Connect subscription</button>
-      <div class="gate-import"><label for="import-file">Or import your .ics / events.json file</label><input id="import-file" type="file" accept=".ics,.json" disabled></div>
-    </details>
-    <p id="gate-message" role="status" aria-live="polite">Preparing private workspace…</p>
-    <button id="gate-reload" class="cta-secondary" hidden>Reload StudySync</button>
-    <small>StudySync never reads your password or sends your UPM cookies to the server. Only academic event records are imported. Your temporary workspace expires within 24 hours or on disconnect/restart. This is a calendar connection, not official UPM SSO.</small>
-  </div>
-</section>
-<header id="app-header" class="topbar" hidden>
-<div class="brandline">
-<span class="brand-badge">S</span>
-<div class="brand-name">study sync</div>
-</div>
-<nav class="topnav">
-<a href="#sync-lab">Benefits</a>
-<a href="#calendar-zone">Calendar</a>
-<button class="nav-login" id="connect-top">Disconnect</button>
-</nav>
-</header>
-<main id="app-main" hidden>
-<section class="hero">
-<div class="hero-copy">
-<div class="eyebrow ink-light">AUTOMATE YOUR ACADEMIC LIFE</div>
-<h1 class="hero-title"><span>study</span> sync.</h1>
-<h2 class="hero-subtitle">Your deadlines. On the right track.</h2>
-<p class="hero-text">Connect PutraBLAST and watch your academic assembly line deliver assignments, quizzes and deadlines to your calendar.</p>
-<div class="hero-actions">
-<button class="cta-primary" id="connect-hero">Connect PutraBLAST</button>
-<a class="cta-secondary" href="#calendar-zone">See calendar</a>
-</div>
-<div class="hero-mini-status">
-<span class="pill" id="status">Not connected</span>
-<small id="message" role="status">Connect your account to import real academic events.</small>
-</div>
-</div>
-<div class="hero-visual">
-<div class="hero-stage machine-hero-stage">
-<div class="floating-tag">schedule factory online</div>
-<svg aria-hidden="true" class="factory-scene" viewbox="0 0 720 360" xmlns="http://www.w3.org/2000/svg">
-<rect fill="#e9dfc5" height="336" rx="24" width="696" x="12" y="12"></rect><path d="M30 288H690" stroke="#b4a58d" stroke-width="2"></path>
-<g stroke="#282d2d" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
-<path d="M86 278V80Q86 64 103 64H595Q612 64 612 80V278" fill="none" stroke="#62675d" stroke-width="17"></path><rect fill="#72786b" height="34" rx="17" width="568" x="65" y="51"></rect><path class="rail-flow" d="M100 68H598" stroke="#a1a595" stroke-dasharray="18 12" stroke-width="6"></path>
-<rect fill="#79867c" height="139" rx="19" width="196" x="38" y="139"></rect><path d="M60 139H210Q234 139 234 163V278H61Z" fill="#596b63"></path><rect fill="#383e38" height="94" rx="7" width="115" x="83" y="184"></rect><path d="M95 196H182" stroke="#b2a17d" stroke-width="5"></path>
-<rect fill="#d0d5c1" height="61" rx="6" width="42" x="47" y="153"></rect><rect fill="#364b45" height="21" rx="3" width="28" x="54" y="160"></rect><path d="M58 172L63 166L69 172L77 164" fill="none" stroke="#a4e3cf" stroke-width="2"></path><circle class="factory-lamp" cx="61" cy="195" fill="#ffc951" r="4"></circle><circle cx="76" cy="195" fill="#efa39e" r="4"></circle>
-<path d="M128 127V107H169V127" fill="#a3a998"></path><path d="M139 109V93H157V109" fill="#dcad63"></path><g class="steam"><path d="M145 90Q130 75 146 58" fill="none" stroke="#fff8e7" stroke-width="8"></path><path d="M164 91Q179 74 165 59" fill="none" stroke="#fff8e7" stroke-width="6"></path></g>
-<rect fill="#675b4d" height="36" rx="18" width="672" x="24" y="269"></rect><rect fill="#9a8972" height="22" rx="11" width="646" x="37" y="276"></rect><path class="belt-treads" d="M45 287H678" stroke="#d5c2a3" stroke-dasharray="21 12" stroke-width="15"></path>
-<path d="M66 306V324H96V306M615 306V324H645V306" fill="#61695f"></path><rect fill="#555d54" height="10" rx="5" width="540" x="85" y="311"></rect>
-<g class="belt-parcels"><g transform="translate(10 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#e7a857"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g><g transform="translate(152 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#eab56a"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g><g transform="translate(294 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#9bc9b5"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g><g transform="translate(436 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#eaa9a5"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g><g transform="translate(578 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#e7a857"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g></g>
-<g class="gantry"><rect fill="#e8b460" height="43" rx="9" width="77" x="310" y="57"></rect><circle cx="326" cy="75" fill="#4c6159" r="7"></circle><circle cx="370" cy="75" fill="#4c6159" r="7"></circle><g class="piston"><rect fill="#b1c5bb" height="77" rx="5" width="18" x="339" y="96"></rect><rect fill="#e3a359" height="23" rx="5" width="44" x="326" y="159"></rect><path class="claw-left" d="M330 180V194L342 204" fill="none" stroke-width="9"></path><path class="claw-right" d="M366 180V194L354 204" fill="none" stroke-width="9"></path><rect class="grabbed-card" fill="#fff3cf" height="26" rx="3" width="32" x="332" y="194"></rect><path class="grabbed-card" d="M338 202H358M338 209H351" stroke="#65776b" stroke-width="2"></path></g></g>
-<g transform="translate(542 118)"><rect fill="#f2dfb4" height="105" rx="12" width="116"></rect><rect fill="#4d6b62" height="68" rx="6" width="92" x="12" y="11"></rect><path d="M25 30H92M25 46H92M25 62H72" stroke="#a5d8c8" stroke-dasharray="9 5" stroke-width="5"></path><circle class="factory-lamp" cx="27" cy="91" fill="#f5b953" r="5"></circle><circle cx="47" cy="91" fill="#a8cbb7" r="5"></circle><path d="M84 91H102" stroke="#6a7566"></path></g>
-</g><text fill="#525b51" font-size="13" font-weight="800" letter-spacing="3" text-anchor="middle" x="349" y="39">ACADEMIC ASSEMBLY LINE</text></svg>
-
-
-
-</div>
-</div>
-</section>
-<div aria-hidden="true" class="wave-divider">
-<svg preserveaspectratio="none" viewbox="0 0 1440 110">
-<path d="M0,54 C80,82 160,82 240,54 C320,26 400,26 480,54 C560,82 640,82 720,54 C800,26 880,26 960,54 C1040,82 1120,82 1200,54 C1280,26 1360,26 1440,54 L1440,110 L0,110 Z"></path>
-</svg>
-</div>
-<section class="yellow-zone">
-<section class="feature-spotlight" id="sync-lab">
-<div class="feature-factory-card card-shell">
-<div class="feature-badge">SYNC LAB</div>
-<div class="sync-stage idle" id="sync-stage">
-<svg aria-hidden="true" class="factory-scene" viewbox="0 0 720 360" xmlns="http://www.w3.org/2000/svg">
-<rect fill="#e9dfc5" height="336" rx="24" width="696" x="12" y="12"></rect><path d="M30 288H690" stroke="#b4a58d" stroke-width="2"></path>
-<g stroke="#282d2d" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
-<path d="M86 278V80Q86 64 103 64H595Q612 64 612 80V278" fill="none" stroke="#62675d" stroke-width="17"></path><rect fill="#72786b" height="34" rx="17" width="568" x="65" y="51"></rect><path class="rail-flow" d="M100 68H598" stroke="#a1a595" stroke-dasharray="18 12" stroke-width="6"></path>
-<rect fill="#79867c" height="139" rx="19" width="196" x="38" y="139"></rect><path d="M60 139H210Q234 139 234 163V278H61Z" fill="#596b63"></path><rect fill="#383e38" height="94" rx="7" width="115" x="83" y="184"></rect><path d="M95 196H182" stroke="#b2a17d" stroke-width="5"></path>
-<rect fill="#d0d5c1" height="61" rx="6" width="42" x="47" y="153"></rect><rect fill="#364b45" height="21" rx="3" width="28" x="54" y="160"></rect><path d="M58 172L63 166L69 172L77 164" fill="none" stroke="#a4e3cf" stroke-width="2"></path><circle class="factory-lamp" cx="61" cy="195" fill="#ffc951" r="4"></circle><circle cx="76" cy="195" fill="#efa39e" r="4"></circle>
-<path d="M128 127V107H169V127" fill="#a3a998"></path><path d="M139 109V93H157V109" fill="#dcad63"></path><g class="steam"><path d="M145 90Q130 75 146 58" fill="none" stroke="#fff8e7" stroke-width="8"></path><path d="M164 91Q179 74 165 59" fill="none" stroke="#fff8e7" stroke-width="6"></path></g>
-<rect fill="#675b4d" height="36" rx="18" width="672" x="24" y="269"></rect><rect fill="#9a8972" height="22" rx="11" width="646" x="37" y="276"></rect><path class="belt-treads" d="M45 287H678" stroke="#d5c2a3" stroke-dasharray="21 12" stroke-width="15"></path>
-<path d="M66 306V324H96V306M615 306V324H645V306" fill="#61695f"></path><rect fill="#555d54" height="10" rx="5" width="540" x="85" y="311"></rect>
-<g class="belt-parcels"><g transform="translate(10 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#e7a857"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g><g transform="translate(152 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#eab56a"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g><g transform="translate(294 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#9bc9b5"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g><g transform="translate(436 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#eaa9a5"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g><g transform="translate(578 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#e7a857"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g></g>
-<g class="gantry"><rect fill="#e8b460" height="43" rx="9" width="77" x="310" y="57"></rect><circle cx="326" cy="75" fill="#4c6159" r="7"></circle><circle cx="370" cy="75" fill="#4c6159" r="7"></circle><g class="piston"><rect fill="#b1c5bb" height="77" rx="5" width="18" x="339" y="96"></rect><rect fill="#e3a359" height="23" rx="5" width="44" x="326" y="159"></rect><path class="claw-left" d="M330 180V194L342 204" fill="none" stroke-width="9"></path><path class="claw-right" d="M366 180V194L354 204" fill="none" stroke-width="9"></path><rect class="grabbed-card" fill="#fff3cf" height="26" rx="3" width="32" x="332" y="194"></rect><path class="grabbed-card" d="M338 202H358M338 209H351" stroke="#65776b" stroke-width="2"></path></g></g>
-<g transform="translate(542 118)"><rect fill="#f2dfb4" height="105" rx="12" width="116"></rect><rect fill="#4d6b62" height="68" rx="6" width="92" x="12" y="11"></rect><path d="M25 30H92M25 46H92M25 62H72" stroke="#a5d8c8" stroke-dasharray="9 5" stroke-width="5"></path><circle class="factory-lamp" cx="27" cy="91" fill="#f5b953" r="5"></circle><circle cx="47" cy="91" fill="#a8cbb7" r="5"></circle><path d="M84 91H102" stroke="#6a7566"></path></g>
-</g><text fill="#525b51" font-size="13" font-weight="800" letter-spacing="3" text-anchor="middle" x="349" y="39">ACADEMIC ASSEMBLY LINE</text></svg>
-
-
-
-</div>
-</div>
-<div class="feature-copy">
-<div class="eyebrow">THE FUTURE OF DEADLINE SYNCING</div>
-<h2>Factory-built schedule updates.</h2>
-<p>With the Chrome connector, your six-month calendar refreshes hourly while this StudySync tab remains open and your UPM session is valid. No university password or browser session is collected.</p>
-<div class="status-card">
-<h3 id="sync-title">Waiting for connection</h3>
-<p id="sync-info">No academic data imported yet.</p>
-<div class="sync-actions">
-<button class="cta-primary" id="connect">Connect PutraBLAST</button>
-<button class="cta-secondary" disabled="" id="sync">Sync now</button>
-<button class="cta-secondary" hidden="" id="pause">Pause auto-sync</button>
-</div>
-<div class="gcal-card" id="gcal-card" data-state="off">
-<h4>Google Calendar reminders</h4>
-<p id="gcal-message" role="status" aria-live="polite">Loading Google Calendar sync…</p>
-<div class="sync-actions">
-<button class="cta-secondary" id="gcal-connect" type="button" disabled>Connect UPM Google Calendar</button>
-<button class="cta-secondary" id="gcal-sync" type="button" hidden>Sync to Google Calendar</button>
-<button class="cta-secondary mini" id="gcal-disconnect" type="button" hidden>Disconnect</button>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section class="stats-strip">
-<article><span>Imported events</span><strong id="count">0</strong><small>From PutraBLAST</small></article>
-<article><span>Upcoming deadlines</span><strong id="due">0</strong><small>Confirmed due dates</small></article>
-<article><span>Courses</span><strong id="courses">0</strong><small>In imported calendar</small></article>
-<article><span>Needs date review</span><strong id="unknown">0</strong><small>Not placed on calendar</small></article>
-</section>
-<section class="dashboard card-shell" id="calendar-zone">
-<div class="dashboard-top">
-<div>
-<div class="eyebrow">ACADEMIC REPAIR BAY</div>
-<h2>Academic calendar.</h2>
-<p>Your assignments, quizzes and academic deadlines, delivered straight to your calendar.</p>
-</div>
-<div class="dashboard-status">
-<button type="button" class="timezone timetable-toggle" id="timetable-toggle" aria-pressed="false" aria-controls="flip-card">Class Timetable</button>
-<small class="foot-status">Cloud calendar preview</small>
-</div>
-</div>
-<div class="workspace">
-<div class="flip-card" id="flip-card"><div class="flip-inner">
-<section class="panel calendar-panel flip-front" id="calendar-panel">
-<div class="panel-head">
-<div>
-<div class="eyebrow">MONTHLY VIEW</div>
-<h3 id="month">Calendar</h3>
-</div>
-<div class="month-controls">
-<button aria-label="Previous month" class="cta-secondary mini" id="prev">‹</button>
-<button class="cta-secondary mini" id="today">Today</button>
-<button aria-label="Next month" class="cta-secondary mini" id="next">›</button>
-</div>
-</div>
-<div class="filters">
-<label>Course <select id="course-filter"><option value="">All courses</option></select></label>
-<label>Type <select id="type-filter"><option value="">All types</option></select></label>
-</div>
-<div class="calendar-shell" id="calendar-shell">
-<div aria-live="polite" class="calendar-overlay hidden" id="calendar-overlay" role="status">
-<div class="overlay-copy">
-<div class="eyebrow">FACTORY IN ACTION</div>
-<h4 id="overlay-title">Preparing your schedule…</h4>
-<p id="overlay-text">Please wait while the schedule factory processes your academic data.</p>
-<div aria-hidden="true" class="factory-progress"><span></span></div></div>
-<div aria-hidden="true" class="calendar-factory waiting" id="calendar-bot">
-<svg aria-hidden="true" class="factory-scene" viewbox="0 0 720 360" xmlns="http://www.w3.org/2000/svg">
-<rect fill="#e9dfc5" height="336" rx="24" width="696" x="12" y="12"></rect><path d="M30 288H690" stroke="#b4a58d" stroke-width="2"></path>
-<g stroke="#282d2d" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
-<path d="M86 278V80Q86 64 103 64H595Q612 64 612 80V278" fill="none" stroke="#62675d" stroke-width="17"></path><rect fill="#72786b" height="34" rx="17" width="568" x="65" y="51"></rect><path class="rail-flow" d="M100 68H598" stroke="#a1a595" stroke-dasharray="18 12" stroke-width="6"></path>
-<rect fill="#79867c" height="139" rx="19" width="196" x="38" y="139"></rect><path d="M60 139H210Q234 139 234 163V278H61Z" fill="#596b63"></path><rect fill="#383e38" height="94" rx="7" width="115" x="83" y="184"></rect><path d="M95 196H182" stroke="#b2a17d" stroke-width="5"></path>
-<rect fill="#d0d5c1" height="61" rx="6" width="42" x="47" y="153"></rect><rect fill="#364b45" height="21" rx="3" width="28" x="54" y="160"></rect><path d="M58 172L63 166L69 172L77 164" fill="none" stroke="#a4e3cf" stroke-width="2"></path><circle class="factory-lamp" cx="61" cy="195" fill="#ffc951" r="4"></circle><circle cx="76" cy="195" fill="#efa39e" r="4"></circle>
-<path d="M128 127V107H169V127" fill="#a3a998"></path><path d="M139 109V93H157V109" fill="#dcad63"></path><g class="steam"><path d="M145 90Q130 75 146 58" fill="none" stroke="#fff8e7" stroke-width="8"></path><path d="M164 91Q179 74 165 59" fill="none" stroke="#fff8e7" stroke-width="6"></path></g>
-<rect fill="#675b4d" height="36" rx="18" width="672" x="24" y="269"></rect><rect fill="#9a8972" height="22" rx="11" width="646" x="37" y="276"></rect><path class="belt-treads" d="M45 287H678" stroke="#d5c2a3" stroke-dasharray="21 12" stroke-width="15"></path>
-<path d="M66 306V324H96V306M615 306V324H645V306" fill="#61695f"></path><rect fill="#555d54" height="10" rx="5" width="540" x="85" y="311"></rect>
-<g class="belt-parcels"><g transform="translate(10 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#e7a857"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g><g transform="translate(152 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#eab56a"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g><g transform="translate(294 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#9bc9b5"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g><g transform="translate(436 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#eaa9a5"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g><g transform="translate(578 0)"><path d="M0 221L13 210H60L73 221V267H0Z" fill="#e7a857"></path><path d="M0 221H73M36 221V267" stroke="#89633c" stroke-width="2"></path><rect fill="#fff7df" height="18" rx="3" stroke-width="2" width="32" x="12" y="236"></rect><path d="M19 242H38M19 248H32" stroke="#65776b" stroke-width="2"></path></g></g>
-<g class="gantry"><rect fill="#e8b460" height="43" rx="9" width="77" x="310" y="57"></rect><circle cx="326" cy="75" fill="#4c6159" r="7"></circle><circle cx="370" cy="75" fill="#4c6159" r="7"></circle><g class="piston"><rect fill="#b1c5bb" height="77" rx="5" width="18" x="339" y="96"></rect><rect fill="#e3a359" height="23" rx="5" width="44" x="326" y="159"></rect><path class="claw-left" d="M330 180V194L342 204" fill="none" stroke-width="9"></path><path class="claw-right" d="M366 180V194L354 204" fill="none" stroke-width="9"></path><rect class="grabbed-card" fill="#fff3cf" height="26" rx="3" width="32" x="332" y="194"></rect><path class="grabbed-card" d="M338 202H358M338 209H351" stroke="#65776b" stroke-width="2"></path></g></g>
-<g transform="translate(542 118)"><rect fill="#f2dfb4" height="105" rx="12" width="116"></rect><rect fill="#4d6b62" height="68" rx="6" width="92" x="12" y="11"></rect><path d="M25 30H92M25 46H92M25 62H72" stroke="#a5d8c8" stroke-dasharray="9 5" stroke-width="5"></path><circle class="factory-lamp" cx="27" cy="91" fill="#f5b953" r="5"></circle><circle cx="47" cy="91" fill="#a8cbb7" r="5"></circle><path d="M84 91H102" stroke="#6a7566"></path></g>
-</g><text fill="#525b51" font-size="13" font-weight="800" letter-spacing="3" text-anchor="middle" x="349" y="39">ACADEMIC ASSEMBLY LINE</text></svg>
-</div>
-
-
-
-</div>
-<div class="weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
-<div class="calendar-grid" id="grid"></div>
-</div>
-<div class="calendar-empty-note" id="calendar-empty-note">Connect PutraBLAST to import dated events.</div>
-<div class="legend"><span>● Assignment / Project</span><span>● Quiz / Test</span><span>● Attendance</span><span>● Google Calendar</span></div>
-</section>
-<section class="panel timetable-panel flip-back" id="timetable-panel" aria-hidden="true" inert>
-<div class="panel-head">
-<div>
-<div class="eyebrow">WEEKLY VIEW · E-SMP MY TIMETABLE</div>
-<h3>Class timetable</h3>
-</div>
-<div class="month-controls">
-<button class="cta-secondary mini" id="timetable-connect" type="button">Connect e-SMP</button>
-<label class="cta-secondary mini file-button">Import saved page<input id="timetable-file" type="file" accept=".html,.htm" hidden></label>
-<button class="cta-secondary mini" id="timetable-forget" type="button" hidden>Forget</button>
-</div>
-</div>
-<p class="timetable-message" id="timetable-message" role="status">Connect e-SMP to load your class timetable.</p>
-<div class="timetable-scroll"><table class="timetable" id="timetable"></table></div>
-<div class="legend timetable-legend"><span>● Lecture</span><span>● Lab</span><span>● Tutorial / other</span></div>
-</section>
-</div>
-</div>
-
-</div>
-</section>
-<p class="footnote">Cloud prototype · Connect only your own calendar with university permission. Reopening or refreshing requires a new connection. Existing UPM sign-in may be reused. Keep this page open for extension auto-sync. File imports are snapshots.</p>
-</section>
-</main>
-<dialog id="detail">
-<div id="detail-body"></div>
-<button class="cta-secondary" id="close-detail">Close</button>
-</dialog>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <title>StudySync | Smart academic schedule</title>
+    <link href="/style.css" rel="stylesheet" />
+    <script defer="" src="/gcal.js"></script>
+    <script defer="" src="/app.js"></script>
+  </head>
+  <body>
+    <section id="login-gate" class="login-gate" aria-labelledby="gate-heading">
+      <div class="gate-card">
+        <div class="gate-brand">
+          <span class="brand-badge">S</span> study sync.
+        </div>
+        <div class="gate-art" aria-hidden="true">
+          <svg viewBox="0 0 340 140">
+            <g stroke="#242421" stroke-width="3" stroke-linejoin="round">
+              <rect
+                x="16"
+                y="99"
+                width="308"
+                height="24"
+                rx="12"
+                fill="#746f61"
+              />
+              <path
+                d="M29 111H311"
+                stroke="#e1cfac"
+                stroke-width="9"
+                stroke-dasharray="13 8"
+              />
+              <rect
+                x="30"
+                y="37"
+                width="88"
+                height="62"
+                rx="10"
+                fill="#708377"
+              />
+              <rect
+                x="44"
+                y="49"
+                width="30"
+                height="23"
+                rx="3"
+                fill="#b3e5d2"
+              />
+              <circle cx="93" cy="60" r="7" fill="#f6c94f" />
+              <rect
+                x="110"
+                y="12"
+                width="202"
+                height="14"
+                rx="7"
+                fill="#737a6b"
+              />
+              <path d="M295 26V98" stroke="#737a6b" stroke-width="10" />
+              <rect
+                x="192"
+                y="10"
+                width="38"
+                height="27"
+                rx="6"
+                fill="#e6a856"
+              />
+              <path
+                d="M211 37V63M201 63H221V75L215 81M201 75L207 81"
+                fill="none"
+                stroke-width="5"
+              />
+              <rect
+                x="170"
+                y="76"
+                width="35"
+                height="23"
+                rx="4"
+                fill="#f0c967"
+              />
+              <rect
+                x="244"
+                y="76"
+                width="35"
+                height="23"
+                rx="4"
+                fill="#a6d6c3"
+              />
+            </g>
+          </svg>
+        </div>
+        <div class="eyebrow">YOUR ACADEMIC WORKSPACE</div>
+        <h1 id="gate-heading">Clock in.</h1>
+        <p>
+          Sign in on the official UPM website. By connecting, you allow the
+          Chrome connector to import up to six months of your own academic event
+          records into this temporary StudySync workspace.
+        </p>
+        <div class="connector-status" id="connector-status" role="status">
+          Checking Chrome connector…
+        </div>
+        <button id="gate-connect" class="cta-primary" disabled>
+          Continue with UPM-ID →
+        </button>
+        <button id="cancel-connector" class="cta-secondary" hidden>
+          Cancel connection
+        </button>
+        <details class="connector-install" id="connector-install">
+          <summary>First time? Install the Chrome connector</summary>
+          <a class="cta-secondary export-link" href="/connector.zip" download
+            >Download Chrome connector ↓</a
+          >
+          <ol>
+            <li>Extract the downloaded ZIP.</li>
+            <li>Open <strong>chrome://extensions</strong> in Chrome.</li>
+            <li>Enable Developer mode → Load unpacked.</li>
+            <li>
+              Select the extracted <strong>chrome_extension</strong> folder.
+            </li>
+            <li>Refresh this StudySync page.</li>
+          </ol>
+        </details>
+        <details class="connector-install" id="fallback-options">
+          <summary>Other import options</summary>
+          <a
+            class="cta-secondary export-link"
+            href="https://putrablastdk.upm.edu.my/calendar/export.php"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Open official calendar export ↗</a
+          >
+          <label class="gate-label" for="feed-url"
+            >Private calendar subscription URL</label
+          >
+          <input
+            id="feed-url"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Paste generated calendar URL"
+          />
+          <button id="feed-connect" class="cta-secondary" disabled>
+            Connect subscription
+          </button>
+          <div class="gate-import">
+            <label for="import-file"
+              >Or import your .ics / events.json file</label
+            ><input id="import-file" type="file" accept=".ics,.json" disabled />
+          </div>
+        </details>
+        <p id="gate-message" role="status" aria-live="polite">
+          Preparing private workspace…
+        </p>
+        <button id="gate-reload" class="cta-secondary" hidden>
+          Reload StudySync
+        </button>
+        <small
+          >StudySync never reads your password or sends your UPM cookies to the
+          server. Only academic event records are imported. Your temporary
+          workspace expires within 24 hours or on disconnect/restart. This is a
+          calendar connection, not official UPM SSO.</small
+        >
+      </div>
+    </section>
+    <header id="app-header" class="topbar" hidden>
+      <div class="brandline">
+        <span class="brand-badge">S</span>
+        <div class="brand-name">study sync</div>
+      </div>
+      <nav class="topnav">
+        <a href="#sync-lab">Benefits</a>
+        <a href="#calendar-zone">Calendar</a>
+        <button class="nav-login" id="connect-top">Disconnect</button>
+      </nav>
+    </header>
+    <main id="app-main" hidden>
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow ink-light">AUTOMATE YOUR ACADEMIC LIFE</div>
+          <h1 class="hero-title"><span>study</span> sync.</h1>
+          <h2 class="hero-subtitle">Your deadlines. On the right track.</h2>
+          <p class="hero-text">
+            Connect PutraBLAST and watch your academic assembly line deliver
+            assignments, quizzes and deadlines to your calendar.
+          </p>
+          <div class="hero-actions">
+            <button class="cta-primary" id="connect-hero">
+              Connect PutraBLAST
+            </button>
+            <a class="cta-secondary" href="#calendar-zone">See calendar</a>
+          </div>
+          <div class="hero-mini-status">
+            <span class="pill" id="status">Not connected</span>
+            <small id="message" role="status"
+              >Connect your account to import real academic events.</small
+            >
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-stage machine-hero-stage">
+            <div class="floating-tag">schedule factory online</div>
+            <svg
+              aria-hidden="true"
+              class="factory-scene"
+              viewbox="0 0 720 360"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect
+                fill="#e9dfc5"
+                height="336"
+                rx="24"
+                width="696"
+                x="12"
+                y="12"
+              ></rect>
+              <path d="M30 288H690" stroke="#b4a58d" stroke-width="2"></path>
+              <g
+                stroke="#282d2d"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="4"
+              >
+                <path
+                  d="M86 278V80Q86 64 103 64H595Q612 64 612 80V278"
+                  fill="none"
+                  stroke="#62675d"
+                  stroke-width="17"
+                ></path>
+                <rect
+                  fill="#72786b"
+                  height="34"
+                  rx="17"
+                  width="568"
+                  x="65"
+                  y="51"
+                ></rect>
+                <path
+                  class="rail-flow"
+                  d="M100 68H598"
+                  stroke="#a1a595"
+                  stroke-dasharray="18 12"
+                  stroke-width="6"
+                ></path>
+                <rect
+                  fill="#79867c"
+                  height="139"
+                  rx="19"
+                  width="196"
+                  x="38"
+                  y="139"
+                ></rect>
+                <path
+                  d="M60 139H210Q234 139 234 163V278H61Z"
+                  fill="#596b63"
+                ></path>
+                <rect
+                  fill="#383e38"
+                  height="94"
+                  rx="7"
+                  width="115"
+                  x="83"
+                  y="184"
+                ></rect>
+                <path d="M95 196H182" stroke="#b2a17d" stroke-width="5"></path>
+                <rect
+                  fill="#d0d5c1"
+                  height="61"
+                  rx="6"
+                  width="42"
+                  x="47"
+                  y="153"
+                ></rect>
+                <rect
+                  fill="#364b45"
+                  height="21"
+                  rx="3"
+                  width="28"
+                  x="54"
+                  y="160"
+                ></rect>
+                <path
+                  d="M58 172L63 166L69 172L77 164"
+                  fill="none"
+                  stroke="#a4e3cf"
+                  stroke-width="2"
+                ></path>
+                <circle
+                  class="factory-lamp"
+                  cx="61"
+                  cy="195"
+                  fill="#ffc951"
+                  r="4"
+                ></circle>
+                <circle cx="76" cy="195" fill="#efa39e" r="4"></circle>
+                <path d="M128 127V107H169V127" fill="#a3a998"></path>
+                <path d="M139 109V93H157V109" fill="#dcad63"></path>
+                <g class="steam">
+                  <path
+                    d="M145 90Q130 75 146 58"
+                    fill="none"
+                    stroke="#fff8e7"
+                    stroke-width="8"
+                  ></path>
+                  <path
+                    d="M164 91Q179 74 165 59"
+                    fill="none"
+                    stroke="#fff8e7"
+                    stroke-width="6"
+                  ></path>
+                </g>
+                <rect
+                  fill="#675b4d"
+                  height="36"
+                  rx="18"
+                  width="672"
+                  x="24"
+                  y="269"
+                ></rect>
+                <rect
+                  fill="#9a8972"
+                  height="22"
+                  rx="11"
+                  width="646"
+                  x="37"
+                  y="276"
+                ></rect>
+                <path
+                  class="belt-treads"
+                  d="M45 287H678"
+                  stroke="#d5c2a3"
+                  stroke-dasharray="21 12"
+                  stroke-width="15"
+                ></path>
+                <path
+                  d="M66 306V324H96V306M615 306V324H645V306"
+                  fill="#61695f"
+                ></path>
+                <rect
+                  fill="#555d54"
+                  height="10"
+                  rx="5"
+                  width="540"
+                  x="85"
+                  y="311"
+                ></rect>
+                <g class="belt-parcels">
+                  <g transform="translate(10 0)">
+                    <path
+                      d="M0 221L13 210H60L73 221V267H0Z"
+                      fill="#e7a857"
+                    ></path>
+                    <path
+                      d="M0 221H73M36 221V267"
+                      stroke="#89633c"
+                      stroke-width="2"
+                    ></path>
+                    <rect
+                      fill="#fff7df"
+                      height="18"
+                      rx="3"
+                      stroke-width="2"
+                      width="32"
+                      x="12"
+                      y="236"
+                    ></rect>
+                    <path
+                      d="M19 242H38M19 248H32"
+                      stroke="#65776b"
+                      stroke-width="2"
+                    ></path>
+                  </g>
+                  <g transform="translate(152 0)">
+                    <path
+                      d="M0 221L13 210H60L73 221V267H0Z"
+                      fill="#eab56a"
+                    ></path>
+                    <path
+                      d="M0 221H73M36 221V267"
+                      stroke="#89633c"
+                      stroke-width="2"
+                    ></path>
+                    <rect
+                      fill="#fff7df"
+                      height="18"
+                      rx="3"
+                      stroke-width="2"
+                      width="32"
+                      x="12"
+                      y="236"
+                    ></rect>
+                    <path
+                      d="M19 242H38M19 248H32"
+                      stroke="#65776b"
+                      stroke-width="2"
+                    ></path>
+                  </g>
+                  <g transform="translate(294 0)">
+                    <path
+                      d="M0 221L13 210H60L73 221V267H0Z"
+                      fill="#9bc9b5"
+                    ></path>
+                    <path
+                      d="M0 221H73M36 221V267"
+                      stroke="#89633c"
+                      stroke-width="2"
+                    ></path>
+                    <rect
+                      fill="#fff7df"
+                      height="18"
+                      rx="3"
+                      stroke-width="2"
+                      width="32"
+                      x="12"
+                      y="236"
+                    ></rect>
+                    <path
+                      d="M19 242H38M19 248H32"
+                      stroke="#65776b"
+                      stroke-width="2"
+                    ></path>
+                  </g>
+                  <g transform="translate(436 0)">
+                    <path
+                      d="M0 221L13 210H60L73 221V267H0Z"
+                      fill="#eaa9a5"
+                    ></path>
+                    <path
+                      d="M0 221H73M36 221V267"
+                      stroke="#89633c"
+                      stroke-width="2"
+                    ></path>
+                    <rect
+                      fill="#fff7df"
+                      height="18"
+                      rx="3"
+                      stroke-width="2"
+                      width="32"
+                      x="12"
+                      y="236"
+                    ></rect>
+                    <path
+                      d="M19 242H38M19 248H32"
+                      stroke="#65776b"
+                      stroke-width="2"
+                    ></path>
+                  </g>
+                  <g transform="translate(578 0)">
+                    <path
+                      d="M0 221L13 210H60L73 221V267H0Z"
+                      fill="#e7a857"
+                    ></path>
+                    <path
+                      d="M0 221H73M36 221V267"
+                      stroke="#89633c"
+                      stroke-width="2"
+                    ></path>
+                    <rect
+                      fill="#fff7df"
+                      height="18"
+                      rx="3"
+                      stroke-width="2"
+                      width="32"
+                      x="12"
+                      y="236"
+                    ></rect>
+                    <path
+                      d="M19 242H38M19 248H32"
+                      stroke="#65776b"
+                      stroke-width="2"
+                    ></path>
+                  </g>
+                </g>
+                <g class="gantry">
+                  <rect
+                    fill="#e8b460"
+                    height="43"
+                    rx="9"
+                    width="77"
+                    x="310"
+                    y="57"
+                  ></rect>
+                  <circle cx="326" cy="75" fill="#4c6159" r="7"></circle>
+                  <circle cx="370" cy="75" fill="#4c6159" r="7"></circle>
+                  <g class="piston">
+                    <rect
+                      fill="#b1c5bb"
+                      height="77"
+                      rx="5"
+                      width="18"
+                      x="339"
+                      y="96"
+                    ></rect>
+                    <rect
+                      fill="#e3a359"
+                      height="23"
+                      rx="5"
+                      width="44"
+                      x="326"
+                      y="159"
+                    ></rect>
+                    <path
+                      class="claw-left"
+                      d="M330 180V194L342 204"
+                      fill="none"
+                      stroke-width="9"
+                    ></path>
+                    <path
+                      class="claw-right"
+                      d="M366 180V194L354 204"
+                      fill="none"
+                      stroke-width="9"
+                    ></path>
+                    <rect
+                      class="grabbed-card"
+                      fill="#fff3cf"
+                      height="26"
+                      rx="3"
+                      width="32"
+                      x="332"
+                      y="194"
+                    ></rect>
+                    <path
+                      class="grabbed-card"
+                      d="M338 202H358M338 209H351"
+                      stroke="#65776b"
+                      stroke-width="2"
+                    ></path>
+                  </g>
+                </g>
+                <g transform="translate(542 118)">
+                  <rect fill="#f2dfb4" height="105" rx="12" width="116"></rect>
+                  <rect
+                    fill="#4d6b62"
+                    height="68"
+                    rx="6"
+                    width="92"
+                    x="12"
+                    y="11"
+                  ></rect>
+                  <path
+                    d="M25 30H92M25 46H92M25 62H72"
+                    stroke="#a5d8c8"
+                    stroke-dasharray="9 5"
+                    stroke-width="5"
+                  ></path>
+                  <circle
+                    class="factory-lamp"
+                    cx="27"
+                    cy="91"
+                    fill="#f5b953"
+                    r="5"
+                  ></circle>
+                  <circle cx="47" cy="91" fill="#a8cbb7" r="5"></circle>
+                  <path d="M84 91H102" stroke="#6a7566"></path>
+                </g>
+              </g>
+              <text
+                fill="#525b51"
+                font-size="13"
+                font-weight="800"
+                letter-spacing="3"
+                text-anchor="middle"
+                x="349"
+                y="39"
+              >
+                ACADEMIC ASSEMBLY LINE
+              </text>
+            </svg>
+          </div>
+        </div>
+      </section>
+      <div aria-hidden="true" class="wave-divider">
+        <svg preserveaspectratio="none" viewbox="0 0 1440 110">
+          <path
+            d="M0,54 C80,82 160,82 240,54 C320,26 400,26 480,54 C560,82 640,82 720,54 C800,26 880,26 960,54 C1040,82 1120,82 1200,54 C1280,26 1360,26 1440,54 L1440,110 L0,110 Z"
+          ></path>
+        </svg>
+      </div>
+      <section class="yellow-zone">
+        <section class="feature-spotlight" id="sync-lab">
+          <div class="feature-factory-card card-shell">
+            <div class="feature-badge">SYNC LAB</div>
+            <div class="sync-stage idle" id="sync-stage">
+              <svg
+                aria-hidden="true"
+                class="factory-scene"
+                viewbox="0 0 720 360"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <rect
+                  fill="#e9dfc5"
+                  height="336"
+                  rx="24"
+                  width="696"
+                  x="12"
+                  y="12"
+                ></rect>
+                <path d="M30 288H690" stroke="#b4a58d" stroke-width="2"></path>
+                <g
+                  stroke="#282d2d"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="4"
+                >
+                  <path
+                    d="M86 278V80Q86 64 103 64H595Q612 64 612 80V278"
+                    fill="none"
+                    stroke="#62675d"
+                    stroke-width="17"
+                  ></path>
+                  <rect
+                    fill="#72786b"
+                    height="34"
+                    rx="17"
+                    width="568"
+                    x="65"
+                    y="51"
+                  ></rect>
+                  <path
+                    class="rail-flow"
+                    d="M100 68H598"
+                    stroke="#a1a595"
+                    stroke-dasharray="18 12"
+                    stroke-width="6"
+                  ></path>
+                  <rect
+                    fill="#79867c"
+                    height="139"
+                    rx="19"
+                    width="196"
+                    x="38"
+                    y="139"
+                  ></rect>
+                  <path
+                    d="M60 139H210Q234 139 234 163V278H61Z"
+                    fill="#596b63"
+                  ></path>
+                  <rect
+                    fill="#383e38"
+                    height="94"
+                    rx="7"
+                    width="115"
+                    x="83"
+                    y="184"
+                  ></rect>
+                  <path
+                    d="M95 196H182"
+                    stroke="#b2a17d"
+                    stroke-width="5"
+                  ></path>
+                  <rect
+                    fill="#d0d5c1"
+                    height="61"
+                    rx="6"
+                    width="42"
+                    x="47"
+                    y="153"
+                  ></rect>
+                  <rect
+                    fill="#364b45"
+                    height="21"
+                    rx="3"
+                    width="28"
+                    x="54"
+                    y="160"
+                  ></rect>
+                  <path
+                    d="M58 172L63 166L69 172L77 164"
+                    fill="none"
+                    stroke="#a4e3cf"
+                    stroke-width="2"
+                  ></path>
+                  <circle
+                    class="factory-lamp"
+                    cx="61"
+                    cy="195"
+                    fill="#ffc951"
+                    r="4"
+                  ></circle>
+                  <circle cx="76" cy="195" fill="#efa39e" r="4"></circle>
+                  <path d="M128 127V107H169V127" fill="#a3a998"></path>
+                  <path d="M139 109V93H157V109" fill="#dcad63"></path>
+                  <g class="steam">
+                    <path
+                      d="M145 90Q130 75 146 58"
+                      fill="none"
+                      stroke="#fff8e7"
+                      stroke-width="8"
+                    ></path>
+                    <path
+                      d="M164 91Q179 74 165 59"
+                      fill="none"
+                      stroke="#fff8e7"
+                      stroke-width="6"
+                    ></path>
+                  </g>
+                  <rect
+                    fill="#675b4d"
+                    height="36"
+                    rx="18"
+                    width="672"
+                    x="24"
+                    y="269"
+                  ></rect>
+                  <rect
+                    fill="#9a8972"
+                    height="22"
+                    rx="11"
+                    width="646"
+                    x="37"
+                    y="276"
+                  ></rect>
+                  <path
+                    class="belt-treads"
+                    d="M45 287H678"
+                    stroke="#d5c2a3"
+                    stroke-dasharray="21 12"
+                    stroke-width="15"
+                  ></path>
+                  <path
+                    d="M66 306V324H96V306M615 306V324H645V306"
+                    fill="#61695f"
+                  ></path>
+                  <rect
+                    fill="#555d54"
+                    height="10"
+                    rx="5"
+                    width="540"
+                    x="85"
+                    y="311"
+                  ></rect>
+                  <g class="belt-parcels">
+                    <g transform="translate(10 0)">
+                      <path
+                        d="M0 221L13 210H60L73 221V267H0Z"
+                        fill="#e7a857"
+                      ></path>
+                      <path
+                        d="M0 221H73M36 221V267"
+                        stroke="#89633c"
+                        stroke-width="2"
+                      ></path>
+                      <rect
+                        fill="#fff7df"
+                        height="18"
+                        rx="3"
+                        stroke-width="2"
+                        width="32"
+                        x="12"
+                        y="236"
+                      ></rect>
+                      <path
+                        d="M19 242H38M19 248H32"
+                        stroke="#65776b"
+                        stroke-width="2"
+                      ></path>
+                    </g>
+                    <g transform="translate(152 0)">
+                      <path
+                        d="M0 221L13 210H60L73 221V267H0Z"
+                        fill="#eab56a"
+                      ></path>
+                      <path
+                        d="M0 221H73M36 221V267"
+                        stroke="#89633c"
+                        stroke-width="2"
+                      ></path>
+                      <rect
+                        fill="#fff7df"
+                        height="18"
+                        rx="3"
+                        stroke-width="2"
+                        width="32"
+                        x="12"
+                        y="236"
+                      ></rect>
+                      <path
+                        d="M19 242H38M19 248H32"
+                        stroke="#65776b"
+                        stroke-width="2"
+                      ></path>
+                    </g>
+                    <g transform="translate(294 0)">
+                      <path
+                        d="M0 221L13 210H60L73 221V267H0Z"
+                        fill="#9bc9b5"
+                      ></path>
+                      <path
+                        d="M0 221H73M36 221V267"
+                        stroke="#89633c"
+                        stroke-width="2"
+                      ></path>
+                      <rect
+                        fill="#fff7df"
+                        height="18"
+                        rx="3"
+                        stroke-width="2"
+                        width="32"
+                        x="12"
+                        y="236"
+                      ></rect>
+                      <path
+                        d="M19 242H38M19 248H32"
+                        stroke="#65776b"
+                        stroke-width="2"
+                      ></path>
+                    </g>
+                    <g transform="translate(436 0)">
+                      <path
+                        d="M0 221L13 210H60L73 221V267H0Z"
+                        fill="#eaa9a5"
+                      ></path>
+                      <path
+                        d="M0 221H73M36 221V267"
+                        stroke="#89633c"
+                        stroke-width="2"
+                      ></path>
+                      <rect
+                        fill="#fff7df"
+                        height="18"
+                        rx="3"
+                        stroke-width="2"
+                        width="32"
+                        x="12"
+                        y="236"
+                      ></rect>
+                      <path
+                        d="M19 242H38M19 248H32"
+                        stroke="#65776b"
+                        stroke-width="2"
+                      ></path>
+                    </g>
+                    <g transform="translate(578 0)">
+                      <path
+                        d="M0 221L13 210H60L73 221V267H0Z"
+                        fill="#e7a857"
+                      ></path>
+                      <path
+                        d="M0 221H73M36 221V267"
+                        stroke="#89633c"
+                        stroke-width="2"
+                      ></path>
+                      <rect
+                        fill="#fff7df"
+                        height="18"
+                        rx="3"
+                        stroke-width="2"
+                        width="32"
+                        x="12"
+                        y="236"
+                      ></rect>
+                      <path
+                        d="M19 242H38M19 248H32"
+                        stroke="#65776b"
+                        stroke-width="2"
+                      ></path>
+                    </g>
+                  </g>
+                  <g class="gantry">
+                    <rect
+                      fill="#e8b460"
+                      height="43"
+                      rx="9"
+                      width="77"
+                      x="310"
+                      y="57"
+                    ></rect>
+                    <circle cx="326" cy="75" fill="#4c6159" r="7"></circle>
+                    <circle cx="370" cy="75" fill="#4c6159" r="7"></circle>
+                    <g class="piston">
+                      <rect
+                        fill="#b1c5bb"
+                        height="77"
+                        rx="5"
+                        width="18"
+                        x="339"
+                        y="96"
+                      ></rect>
+                      <rect
+                        fill="#e3a359"
+                        height="23"
+                        rx="5"
+                        width="44"
+                        x="326"
+                        y="159"
+                      ></rect>
+                      <path
+                        class="claw-left"
+                        d="M330 180V194L342 204"
+                        fill="none"
+                        stroke-width="9"
+                      ></path>
+                      <path
+                        class="claw-right"
+                        d="M366 180V194L354 204"
+                        fill="none"
+                        stroke-width="9"
+                      ></path>
+                      <rect
+                        class="grabbed-card"
+                        fill="#fff3cf"
+                        height="26"
+                        rx="3"
+                        width="32"
+                        x="332"
+                        y="194"
+                      ></rect>
+                      <path
+                        class="grabbed-card"
+                        d="M338 202H358M338 209H351"
+                        stroke="#65776b"
+                        stroke-width="2"
+                      ></path>
+                    </g>
+                  </g>
+                  <g transform="translate(542 118)">
+                    <rect
+                      fill="#f2dfb4"
+                      height="105"
+                      rx="12"
+                      width="116"
+                    ></rect>
+                    <rect
+                      fill="#4d6b62"
+                      height="68"
+                      rx="6"
+                      width="92"
+                      x="12"
+                      y="11"
+                    ></rect>
+                    <path
+                      d="M25 30H92M25 46H92M25 62H72"
+                      stroke="#a5d8c8"
+                      stroke-dasharray="9 5"
+                      stroke-width="5"
+                    ></path>
+                    <circle
+                      class="factory-lamp"
+                      cx="27"
+                      cy="91"
+                      fill="#f5b953"
+                      r="5"
+                    ></circle>
+                    <circle cx="47" cy="91" fill="#a8cbb7" r="5"></circle>
+                    <path d="M84 91H102" stroke="#6a7566"></path>
+                  </g>
+                </g>
+                <text
+                  fill="#525b51"
+                  font-size="13"
+                  font-weight="800"
+                  letter-spacing="3"
+                  text-anchor="middle"
+                  x="349"
+                  y="39"
+                >
+                  ACADEMIC ASSEMBLY LINE
+                </text>
+              </svg>
+            </div>
+          </div>
+          <div class="feature-copy">
+            <div class="eyebrow">THE FUTURE OF DEADLINE SYNCING</div>
+            <h2>Factory-built schedule updates.</h2>
+            <p>
+              With the Chrome connector, your six-month calendar refreshes
+              hourly while this StudySync tab remains open and your UPM session
+              is valid. No university password or browser session is collected.
+            </p>
+            <div class="status-card">
+              <h3 id="sync-title">Waiting for connection</h3>
+              <p id="sync-info">No academic data imported yet.</p>
+              <div class="sync-actions">
+                <button class="cta-primary" id="connect">
+                  Connect PutraBLAST
+                </button>
+                <button class="cta-secondary" disabled="" id="sync">
+                  Sync now
+                </button>
+                <button class="cta-secondary" hidden="" id="pause">
+                  Pause auto-sync
+                </button>
+              </div>
+              <div class="gcal-card" id="gcal-card" data-state="off">
+                <h4>Google Calendar reminders</h4>
+                <p id="gcal-message" role="status" aria-live="polite">
+                  Loading Google Calendar sync…
+                </p>
+                <div class="sync-actions">
+                  <button
+                    class="cta-secondary"
+                    id="gcal-connect"
+                    type="button"
+                    disabled
+                  >
+                    Connect UPM Google Calendar
+                  </button>
+                  <button
+                    class="cta-secondary"
+                    id="gcal-sync"
+                    type="button"
+                    hidden
+                  >
+                    Sync to Google Calendar
+                  </button>
+                  <button
+                    class="cta-secondary mini"
+                    id="gcal-disconnect"
+                    type="button"
+                    hidden
+                  >
+                    Disconnect
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="stats-strip">
+          <article>
+            <span>Imported events</span><strong id="count">0</strong
+            ><small>From PutraBLAST</small>
+          </article>
+          <article>
+            <span>Upcoming deadlines</span><strong id="due">0</strong
+            ><small>Confirmed due dates</small>
+          </article>
+          <article>
+            <span>Courses</span><strong id="courses">0</strong
+            ><small>In imported calendar</small>
+          </article>
+          <article>
+            <span>Needs date review</span><strong id="unknown">0</strong
+            ><small>Not placed on calendar</small>
+          </article>
+        </section>
+        <section class="dashboard card-shell" id="calendar-zone">
+          <div class="dashboard-top">
+            <div>
+              <div class="eyebrow">ACADEMIC REPAIR BAY</div>
+              <h2>Academic calendar.</h2>
+              <p>
+                Your assignments, quizzes and academic deadlines, delivered
+                straight to your calendar.
+              </p>
+            </div>
+            <div class="dashboard-status">
+              <button
+                type="button"
+                class="timezone timetable-toggle"
+                id="timetable-toggle"
+                aria-pressed="false"
+                aria-controls="flip-card"
+              >
+                Class Timetable
+              </button>
+              <small class="foot-status">Cloud calendar preview</small>
+            </div>
+          </div>
+          <div class="workspace">
+            <div class="flip-card" id="flip-card">
+              <div class="flip-inner">
+                <section
+                  class="panel calendar-panel flip-front"
+                  id="calendar-panel"
+                >
+                  <div class="panel-head">
+                    <div>
+                      <div class="eyebrow">MONTHLY VIEW</div>
+                      <h3 id="month">Calendar</h3>
+                    </div>
+                    <div class="month-controls">
+                      <button
+                        aria-label="Previous month"
+                        class="cta-secondary mini"
+                        id="prev"
+                      >
+                        ‹
+                      </button>
+                      <button class="cta-secondary mini" id="today">
+                        Today
+                      </button>
+                      <button
+                        aria-label="Next month"
+                        class="cta-secondary mini"
+                        id="next"
+                      >
+                        ›
+                      </button>
+                    </div>
+                  </div>
+                  <div class="filters">
+                    <label
+                      >Course
+                      <select id="course-filter">
+                        <option value="">All courses</option>
+                      </select></label
+                    >
+                    <label
+                      >Type
+                      <select id="type-filter">
+                        <option value="">All types</option>
+                      </select></label
+                    >
+                  </div>
+                  <div class="calendar-shell" id="calendar-shell">
+                    <div
+                      aria-live="polite"
+                      class="calendar-overlay hidden"
+                      id="calendar-overlay"
+                      role="status"
+                    >
+                      <div class="overlay-copy">
+                        <div class="eyebrow">FACTORY IN ACTION</div>
+                        <h4 id="overlay-title">Preparing your schedule…</h4>
+                        <p id="overlay-text">
+                          Please wait while the schedule factory processes your
+                          academic data.
+                        </p>
+                        <div aria-hidden="true" class="factory-progress">
+                          <span></span>
+                        </div>
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        class="calendar-factory waiting"
+                        id="calendar-bot"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          class="factory-scene"
+                          viewbox="0 0 720 360"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <rect
+                            fill="#e9dfc5"
+                            height="336"
+                            rx="24"
+                            width="696"
+                            x="12"
+                            y="12"
+                          ></rect>
+                          <path
+                            d="M30 288H690"
+                            stroke="#b4a58d"
+                            stroke-width="2"
+                          ></path>
+                          <g
+                            stroke="#282d2d"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="4"
+                          >
+                            <path
+                              d="M86 278V80Q86 64 103 64H595Q612 64 612 80V278"
+                              fill="none"
+                              stroke="#62675d"
+                              stroke-width="17"
+                            ></path>
+                            <rect
+                              fill="#72786b"
+                              height="34"
+                              rx="17"
+                              width="568"
+                              x="65"
+                              y="51"
+                            ></rect>
+                            <path
+                              class="rail-flow"
+                              d="M100 68H598"
+                              stroke="#a1a595"
+                              stroke-dasharray="18 12"
+                              stroke-width="6"
+                            ></path>
+                            <rect
+                              fill="#79867c"
+                              height="139"
+                              rx="19"
+                              width="196"
+                              x="38"
+                              y="139"
+                            ></rect>
+                            <path
+                              d="M60 139H210Q234 139 234 163V278H61Z"
+                              fill="#596b63"
+                            ></path>
+                            <rect
+                              fill="#383e38"
+                              height="94"
+                              rx="7"
+                              width="115"
+                              x="83"
+                              y="184"
+                            ></rect>
+                            <path
+                              d="M95 196H182"
+                              stroke="#b2a17d"
+                              stroke-width="5"
+                            ></path>
+                            <rect
+                              fill="#d0d5c1"
+                              height="61"
+                              rx="6"
+                              width="42"
+                              x="47"
+                              y="153"
+                            ></rect>
+                            <rect
+                              fill="#364b45"
+                              height="21"
+                              rx="3"
+                              width="28"
+                              x="54"
+                              y="160"
+                            ></rect>
+                            <path
+                              d="M58 172L63 166L69 172L77 164"
+                              fill="none"
+                              stroke="#a4e3cf"
+                              stroke-width="2"
+                            ></path>
+                            <circle
+                              class="factory-lamp"
+                              cx="61"
+                              cy="195"
+                              fill="#ffc951"
+                              r="4"
+                            ></circle>
+                            <circle
+                              cx="76"
+                              cy="195"
+                              fill="#efa39e"
+                              r="4"
+                            ></circle>
+                            <path
+                              d="M128 127V107H169V127"
+                              fill="#a3a998"
+                            ></path>
+                            <path d="M139 109V93H157V109" fill="#dcad63"></path>
+                            <g class="steam">
+                              <path
+                                d="M145 90Q130 75 146 58"
+                                fill="none"
+                                stroke="#fff8e7"
+                                stroke-width="8"
+                              ></path>
+                              <path
+                                d="M164 91Q179 74 165 59"
+                                fill="none"
+                                stroke="#fff8e7"
+                                stroke-width="6"
+                              ></path>
+                            </g>
+                            <rect
+                              fill="#675b4d"
+                              height="36"
+                              rx="18"
+                              width="672"
+                              x="24"
+                              y="269"
+                            ></rect>
+                            <rect
+                              fill="#9a8972"
+                              height="22"
+                              rx="11"
+                              width="646"
+                              x="37"
+                              y="276"
+                            ></rect>
+                            <path
+                              class="belt-treads"
+                              d="M45 287H678"
+                              stroke="#d5c2a3"
+                              stroke-dasharray="21 12"
+                              stroke-width="15"
+                            ></path>
+                            <path
+                              d="M66 306V324H96V306M615 306V324H645V306"
+                              fill="#61695f"
+                            ></path>
+                            <rect
+                              fill="#555d54"
+                              height="10"
+                              rx="5"
+                              width="540"
+                              x="85"
+                              y="311"
+                            ></rect>
+                            <g class="belt-parcels">
+                              <g transform="translate(10 0)">
+                                <path
+                                  d="M0 221L13 210H60L73 221V267H0Z"
+                                  fill="#e7a857"
+                                ></path>
+                                <path
+                                  d="M0 221H73M36 221V267"
+                                  stroke="#89633c"
+                                  stroke-width="2"
+                                ></path>
+                                <rect
+                                  fill="#fff7df"
+                                  height="18"
+                                  rx="3"
+                                  stroke-width="2"
+                                  width="32"
+                                  x="12"
+                                  y="236"
+                                ></rect>
+                                <path
+                                  d="M19 242H38M19 248H32"
+                                  stroke="#65776b"
+                                  stroke-width="2"
+                                ></path>
+                              </g>
+                              <g transform="translate(152 0)">
+                                <path
+                                  d="M0 221L13 210H60L73 221V267H0Z"
+                                  fill="#eab56a"
+                                ></path>
+                                <path
+                                  d="M0 221H73M36 221V267"
+                                  stroke="#89633c"
+                                  stroke-width="2"
+                                ></path>
+                                <rect
+                                  fill="#fff7df"
+                                  height="18"
+                                  rx="3"
+                                  stroke-width="2"
+                                  width="32"
+                                  x="12"
+                                  y="236"
+                                ></rect>
+                                <path
+                                  d="M19 242H38M19 248H32"
+                                  stroke="#65776b"
+                                  stroke-width="2"
+                                ></path>
+                              </g>
+                              <g transform="translate(294 0)">
+                                <path
+                                  d="M0 221L13 210H60L73 221V267H0Z"
+                                  fill="#9bc9b5"
+                                ></path>
+                                <path
+                                  d="M0 221H73M36 221V267"
+                                  stroke="#89633c"
+                                  stroke-width="2"
+                                ></path>
+                                <rect
+                                  fill="#fff7df"
+                                  height="18"
+                                  rx="3"
+                                  stroke-width="2"
+                                  width="32"
+                                  x="12"
+                                  y="236"
+                                ></rect>
+                                <path
+                                  d="M19 242H38M19 248H32"
+                                  stroke="#65776b"
+                                  stroke-width="2"
+                                ></path>
+                              </g>
+                              <g transform="translate(436 0)">
+                                <path
+                                  d="M0 221L13 210H60L73 221V267H0Z"
+                                  fill="#eaa9a5"
+                                ></path>
+                                <path
+                                  d="M0 221H73M36 221V267"
+                                  stroke="#89633c"
+                                  stroke-width="2"
+                                ></path>
+                                <rect
+                                  fill="#fff7df"
+                                  height="18"
+                                  rx="3"
+                                  stroke-width="2"
+                                  width="32"
+                                  x="12"
+                                  y="236"
+                                ></rect>
+                                <path
+                                  d="M19 242H38M19 248H32"
+                                  stroke="#65776b"
+                                  stroke-width="2"
+                                ></path>
+                              </g>
+                              <g transform="translate(578 0)">
+                                <path
+                                  d="M0 221L13 210H60L73 221V267H0Z"
+                                  fill="#e7a857"
+                                ></path>
+                                <path
+                                  d="M0 221H73M36 221V267"
+                                  stroke="#89633c"
+                                  stroke-width="2"
+                                ></path>
+                                <rect
+                                  fill="#fff7df"
+                                  height="18"
+                                  rx="3"
+                                  stroke-width="2"
+                                  width="32"
+                                  x="12"
+                                  y="236"
+                                ></rect>
+                                <path
+                                  d="M19 242H38M19 248H32"
+                                  stroke="#65776b"
+                                  stroke-width="2"
+                                ></path>
+                              </g>
+                            </g>
+                            <g class="gantry">
+                              <rect
+                                fill="#e8b460"
+                                height="43"
+                                rx="9"
+                                width="77"
+                                x="310"
+                                y="57"
+                              ></rect>
+                              <circle
+                                cx="326"
+                                cy="75"
+                                fill="#4c6159"
+                                r="7"
+                              ></circle>
+                              <circle
+                                cx="370"
+                                cy="75"
+                                fill="#4c6159"
+                                r="7"
+                              ></circle>
+                              <g class="piston">
+                                <rect
+                                  fill="#b1c5bb"
+                                  height="77"
+                                  rx="5"
+                                  width="18"
+                                  x="339"
+                                  y="96"
+                                ></rect>
+                                <rect
+                                  fill="#e3a359"
+                                  height="23"
+                                  rx="5"
+                                  width="44"
+                                  x="326"
+                                  y="159"
+                                ></rect>
+                                <path
+                                  class="claw-left"
+                                  d="M330 180V194L342 204"
+                                  fill="none"
+                                  stroke-width="9"
+                                ></path>
+                                <path
+                                  class="claw-right"
+                                  d="M366 180V194L354 204"
+                                  fill="none"
+                                  stroke-width="9"
+                                ></path>
+                                <rect
+                                  class="grabbed-card"
+                                  fill="#fff3cf"
+                                  height="26"
+                                  rx="3"
+                                  width="32"
+                                  x="332"
+                                  y="194"
+                                ></rect>
+                                <path
+                                  class="grabbed-card"
+                                  d="M338 202H358M338 209H351"
+                                  stroke="#65776b"
+                                  stroke-width="2"
+                                ></path>
+                              </g>
+                            </g>
+                            <g transform="translate(542 118)">
+                              <rect
+                                fill="#f2dfb4"
+                                height="105"
+                                rx="12"
+                                width="116"
+                              ></rect>
+                              <rect
+                                fill="#4d6b62"
+                                height="68"
+                                rx="6"
+                                width="92"
+                                x="12"
+                                y="11"
+                              ></rect>
+                              <path
+                                d="M25 30H92M25 46H92M25 62H72"
+                                stroke="#a5d8c8"
+                                stroke-dasharray="9 5"
+                                stroke-width="5"
+                              ></path>
+                              <circle
+                                class="factory-lamp"
+                                cx="27"
+                                cy="91"
+                                fill="#f5b953"
+                                r="5"
+                              ></circle>
+                              <circle
+                                cx="47"
+                                cy="91"
+                                fill="#a8cbb7"
+                                r="5"
+                              ></circle>
+                              <path d="M84 91H102" stroke="#6a7566"></path>
+                            </g>
+                          </g>
+                          <text
+                            fill="#525b51"
+                            font-size="13"
+                            font-weight="800"
+                            letter-spacing="3"
+                            text-anchor="middle"
+                            x="349"
+                            y="39"
+                          >
+                            ACADEMIC ASSEMBLY LINE
+                          </text>
+                        </svg>
+                      </div>
+                    </div>
+                    <div class="weekdays">
+                      <span>Mon</span><span>Tue</span><span>Wed</span
+                      ><span>Thu</span><span>Fri</span><span>Sat</span
+                      ><span>Sun</span>
+                    </div>
+                    <div class="calendar-grid" id="grid"></div>
+                  </div>
+                  <div class="calendar-empty-note" id="calendar-empty-note">
+                    Connect PutraBLAST to import dated events.
+                  </div>
+                  <div class="legend">
+                    <span>● Assignment / Project</span><span>● Quiz / Test</span
+                    ><span>● Attendance</span
+                    ><span>● Event from Google Calendar</span>
+                  </div>
+                </section>
+                <section
+                  class="panel timetable-panel flip-back"
+                  id="timetable-panel"
+                  aria-hidden="true"
+                  inert
+                >
+                  <div class="panel-head">
+                    <div>
+                      <div class="eyebrow">
+                        WEEKLY VIEW · E-SMP MY TIMETABLE
+                      </div>
+                      <h3>Class timetable</h3>
+                    </div>
+                    <div class="month-controls">
+                      <button
+                        class="cta-secondary mini"
+                        id="timetable-connect"
+                        type="button"
+                      >
+                        Connect e-SMP
+                      </button>
+                      <label class="cta-secondary mini file-button"
+                        >Import saved page<input
+                          id="timetable-file"
+                          type="file"
+                          accept=".html,.htm"
+                          hidden
+                      /></label>
+                      <button
+                        class="cta-secondary mini"
+                        id="timetable-forget"
+                        type="button"
+                        hidden
+                      >
+                        Forget
+                      </button>
+                    </div>
+                  </div>
+                  <p
+                    class="timetable-message"
+                    id="timetable-message"
+                    role="status"
+                  >
+                    Connect e-SMP to load your class timetable.
+                  </p>
+                  <div class="timetable-scroll">
+                    <table class="timetable" id="timetable"></table>
+                  </div>
+                  <div class="legend timetable-legend">
+                    <span>● Lecture</span><span>● Lab</span
+                    ><span>● Tutorial / other</span>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </section>
+        <p class="footnote">
+          Cloud prototype · Connect only your own calendar with university
+          permission. Reopening or refreshing requires a new connection.
+          Existing UPM sign-in may be reused. Keep this page open for extension
+          auto-sync. File imports are snapshots.
+        </p>
+      </section>
+    </main>
+    <dialog id="detail">
+      <div id="detail-body"></div>
+      <button class="cta-secondary" id="close-detail">Close</button>
+    </dialog>
+  </body>
 </html>
