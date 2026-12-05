@@ -3,7 +3,7 @@
 //  * BlasDAR -> Google: not-yet-submitted assignments (reminders 24 h and 1 h before
 //    the due time) and upcoming attendance sessions (reminder when attendance opens).
 //  * Google -> BlasDAR: the student's own Google Calendar events (Meet calls and so on),
-//    shown in pink on the BlasDAR calendar.
+//    shown in purple on the BlasDAR calendar.
 // Google gives this page a short-lived Google gives this page a short-lived
 // access token, kept in memory only and never sent to the BlasDAR server.
 (() => {
@@ -83,7 +83,7 @@
     });
     const known = pref().email;
     show(known ? `Reconnect ${known} to keep your Google Calendar reminders up to date.`
-      : 'Link your UPM Google Calendar: unsubmitted assignments (reminders 24 h and 1 h before) and attendance (reminder when it opens) go to Google; your Google events show here in pink.', 'off');
+      : 'Link your UPM Google Calendar: unsubmitted assignments (reminders 24 h and 1 h before) and attendance (reminder when it opens) go to Google; your Google events show here in purple.', 'off');
   }
 
   function connect() {
@@ -294,9 +294,9 @@
       const when = new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuala_Lumpur', hour: 'numeric', minute: '2-digit' }).format(new Date());
       const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
       message = `Connected as ${account}. To Google: ${plural(r.assignments, 'unsubmitted assignment')}, ${plural(r.attendance, 'attendance session')}` +
-        (changes.length ? ` (${changes.join(', ')})` : ' (no changes)') + `. From Google: ${plural(shown.length, 'event')} shown in pink. Synced ${when}.`;
+        (changes.length ? ` (${changes.join(', ')})` : ' (no changes)') + `. From Google: ${plural(shown.length, 'event')} shown in purple. Synced ${when}.`;
     } catch (err) {
-      if (err.waiting !== undefined) message = `Connected as ${account}. ${err.waiting} Google events shown in pink. Waiting for your PutraBLAST calendar…`;
+      if (err.waiting !== undefined) message = `Connected as ${account}. ${err.waiting} Google events shown in purple. Waiting for your PutraBLAST calendar…`;
       else if (err.status === 401) { token = null; message = `Google connection expired. Reconnect ${account || ''} to sync again.`; mode = 'off'; }
       else { message = `Google Calendar sync failed: ${err.message || 'unknown error'}. Try "Sync to Google now".`; mode = 'error'; }
     } finally {

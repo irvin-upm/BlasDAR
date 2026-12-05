@@ -56,13 +56,13 @@ The **Connect UPM Google Calendar** button (under the sync buttons) links the st
 
 - **Assignments → Google:** every assignment or lab that PutraBLAST shows as **Not yet submitted** becomes an event at its due time, with pop-up reminders **24 hours** and **1 hour** before. When a later sync shows it **Submitted**, StudySync deletes the event. If the due date changes, the event moves.
 - **Attendance → Google:** every upcoming attendance session (the PutraBLAST attendance activity, or a calendar event titled attendance/kehadiran) becomes an event named `Attendance open · …` at the session start, with a pop-up **the moment it opens**, so the student can take attendance.
-- **Google → StudySync:** the student's own Google Calendar events (Google Meet calls, meetings, holidays…) from last month to six months ahead appear in **pink** on the StudySync calendar, with *Join Google Meet* and *Open in Google Calendar* links. Events StudySync created itself are not shown twice. They stay in this browser between visits, until **Disconnect**.
+- **Google → StudySync:** the student's own Google Calendar events (Google Meet calls, meetings, holidays…) from last month to six months ahead appear in **purple** on the BlasDAR calendar, with *Join Google Meet* and *Open in Google Calendar* links. Events StudySync created itself are not shown twice. They stay in this browser between visits, until **Disconnect**.
 
 Everything updates after each PutraBLAST sync and when the student clicks **Sync to Google now**.
 
 - Only UPM Google accounts are accepted: the account's Workspace domain and email must be `upm.edu.my` or a subdomain such as `student.upm.edu.my`. Any other account is refused and its token revoked before anything is written.
 - Everything runs in the student's browser. Google gives the page a token that lasts about an hour and stays in page memory; StudySync's server never sees it, nor any Google password or refresh token. After the hour, the student clicks **Reconnect Google Calendar**.
-- StudySync only touches events it created (marked with a private `studysync` property). Assignments without a due time, past-due assignments or attendance sessions, and assignments with an unknown status are not added. Disconnecting removes the pink Google events from StudySync but leaves the events StudySync added in Google Calendar.
+- StudySync only touches events it created (marked with a private `studysync` property). Assignments without a due time, past-due assignments or attendance sessions, and assignments with an unknown status are not added. Disconnecting removes the purple Google events from StudySync but leaves the events StudySync added in Google Calendar.
 
 Setup (once, by whoever runs the server):
 
