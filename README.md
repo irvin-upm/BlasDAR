@@ -81,6 +81,11 @@ The **✦ AI Planner** button at the bottom right of the calendar opens a chat w
 - **What is sent:** outstanding work only, meaning items not submitted, due in the future or overdue by up to 14 days. For each item: title, course, type, due time and status, plus the weekly class times when a timetable is loaded. Descriptions, links, names, emails and Google events are not sent. The chat lives only in the open tab.
 - **Limits:** one question at a time and 30 messages an hour per page. Answers are capped at about 1,500 tokens.
 
+**Assignment To-Do List** (below the calendar)
+- Shows each PutraBLAST assignment, lab, project or presentation due from two weeks ago onwards. Each has its status: *Submitted*, *Not yet submitted*, *Overdue* or *Status unknown*. You can filter by All, Not yet submitted or Submitted, and a progress bar shows how much is submitted.
+- **Start dates come from the AI Planner.** When the outstanding work changes, the page asks once (`POST /api/planner` with `{"mode": "schedule"}`) for a start date, a priority rank and a short reason for each item. StudySync keeps every start date between today and the due date. The plan is saved in the browser, so the AI isn't asked again until the assignments change; **✦ Re-plan start dates** asks again on demand. The chat receives the same start dates, so its advice matches the list.
+- With nothing left to do, it shows **No assignments left**; with no assignments at all, it shows **No assignments**. There is no "add task" button: the list always follows PutraBLAST.
+
 Set these variables in Railway under **Variables**, or locally in `.env`. Never commit the key.
 
 ```

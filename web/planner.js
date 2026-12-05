@@ -68,7 +68,7 @@
       if (send[0].role !== 'user') send = send.slice(1);
       const r = await fetch('/api/planner', { method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-StudySync': '1', 'X-StudySync-View': typeof viewToken === 'string' ? viewToken : '' },
-        body: JSON.stringify({ messages: send }) });
+        body: JSON.stringify({ messages: send, schedule: window.StudySyncTodo?.startDates() || [] }) });
       let data = {};
       try { data = await r.json(); } catch {}
       if (!r.ok || typeof data.reply !== 'string') throw new Error(data.error || 'The AI Planner could not answer. Try again.');

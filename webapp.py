@@ -254,7 +254,8 @@ def make_handler(engine, port=PORT):
                      '/style.css': ('style.css', 'text/css; charset=utf-8'),
                      '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                      '/gcal.js': ('gcal.js', 'text/javascript; charset=utf-8'),
-                     '/planner.js': ('planner.js', 'text/javascript; charset=utf-8')}
+                     '/planner.js': ('planner.js', 'text/javascript; charset=utf-8'),
+                     '/todo.js': ('todo.js', 'text/javascript; charset=utf-8')}
             if path in files:
                 name, mime = files[path]
                 return self.respond(200, (ROOT / 'web' / name).read_bytes(), mime)
@@ -278,7 +279,8 @@ def make_handler(engine, port=PORT):
                 engine.ai_busy = True
                 events, timetable = list(engine.events), engine.timetable
             try:  # the AI call runs outside the engine lock
-                status, result = 200, planner.ask(body.get('messages'), events, timetable)
+                status, result = 200, (planner.schedule(events, timetable) if body.get('mode') == 'schedule'
+                                       else planner.ask(body.get('messages'), events, timetable, body.get('schedule')))
             except planner.PlannerError as exc:
                 status, result = exc.status, {'error': exc.message}
             finally:

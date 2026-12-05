@@ -54,7 +54,8 @@ class PlannerUnitTests(unittest.TestCase):
         self.assertEqual(items[2]['status'], 'status unknown')
         self.assertEqual(items[1]['due'], 'Sun 06 Dec 2026, 11:59 PM')
         self.assertLess(items[0]['days_left'], 0)
-        self.assertEqual(set(items[0]), {'title', 'course', 'type', 'due', 'days_left', 'status'})
+        self.assertEqual(set(items[0]), {'ref', 'title', 'course', 'type', 'due', 'days_left', 'status'})
+        self.assertEqual([i['ref'] for i in items], ['w1', 'w2', 'w3'])
 
     def test_class_times_merge_hours(self):
         self.assertEqual(planner.class_times(TIMETABLE),
@@ -109,6 +110,47 @@ class PlannerUnitTests(unittest.TestCase):
             self.assertIn('cut short', planner.ask(msgs, EVENTS)['reply'])
 
 
+class ScheduleTests(unittest.TestCase):
+    def run_schedule(self, answer):
+        with patch('planner.now', return_value=NOW), patch.dict(os.environ, ENV), patch('requests.post', return_value=ok_response(answer)) as post:
+            return planner.schedule(EVENTS, TIMETABLE), post
+
+    def test_schedule_maps_refs_to_events_and_clamps_dates(self):
+        answer = '```json\n' + json.dumps([
+            {'ref': 'w2', 'start': '2026-12-05', 'priority': 1, 'reason': 'Due tomorrow night'},
+            {'ref': 'w3', 'start': '2027-01-30', 'priority': 2, 'reason': 'Big project'},   # after the due date
+            {'ref': 'w1', 'start': '2026-11-01', 'priority': 3, 'reason': 'Overdue'},       # before today
+            {'ref': 'w9', 'start': '2026-12-06', 'priority': 4},                            # unknown item
+            {'ref': 'w2', 'start': '2026-12-06', 'priority': 5},                            # duplicate
+        ]) + '\n```'
+        out, post = self.run_schedule(answer)
+        self.assertEqual(out['items'], 3)
+        self.assertEqual([(s['id'], s['start'], s['priority']) for s in out['schedule']],
+                         [('1', '2026-12-05', 1), ('3', '2026-12-20', 2), ('7', '2026-12-05', 3)])
+        system = post.call_args[1]['json']['system']
+        self.assertIn('"ref": "w1"', system)
+        self.assertIn('Today is 2026-12-05', system)
+        self.assertNotIn('putrablastdk', system)
+
+    def test_schedule_unreadable_answer(self):
+        with self.assertRaises(PlannerError) as ctx:
+            self.run_schedule('Sure! Start the lab tomorrow.')
+        self.assertEqual(ctx.exception.status, 502)
+
+    def test_schedule_without_work_does_not_call_ai(self):
+        with patch('requests.post') as post:
+            self.assertEqual(planner.schedule([EVENTS[1]]), {'schedule': [], 'items': 0})
+        post.assert_not_called()
+
+    def test_chat_sees_todo_start_dates(self):
+        with patch('planner.now', return_value=NOW), patch.dict(os.environ, ENV), patch('requests.post', return_value=ok_response()) as post:
+            planner.ask([{'role': 'user', 'content': 'what now?'}], EVENTS, None,
+                        [{'id': '1', 'start': '2026-12-05'}, {'id': '2', 'start': '2026-12-01'}, {'id': '3', 'start': 'soon'}, 'junk'])
+        system = post.call_args[1]['json']['system']
+        self.assertIn('Lab 3 is due: start Sat 05 Dec 2026', system)
+        self.assertNotIn('Essay', system)  # submitted work is not in the list, so its date is ignored
+
+
 @patch('planner.now', return_value=NOW)
 class PlannerEndpointTests(unittest.TestCase):
     def test_cloud(self, _now):
@@ -145,6 +187,9 @@ class PlannerEndpointTests(unittest.TestCase):
             with cloud.LOCK:
                 cloud.SESSIONS[token]['ai_times'] = []
             self.assertEqual(call('/api/planner', token, {'messages': 'x'})[0], 400)
+            post.return_value = ok_response(json.dumps([{'ref': 'w1', 'start': '2026-12-05', 'priority': 1, 'reason': 'Soonest'}]))
+            code, out = call('/api/planner', token, {'mode': 'schedule'})
+            self.assertEqual((code, out['schedule'][0]['start']), (200, '2026-12-05'))
             self.assertFalse(cloud.SESSIONS[token]['ai_busy'])
 
     def test_local(self, _now):

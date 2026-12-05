@@ -222,7 +222,7 @@ def application(env, respond):
         return reply('200 OK', {'ok':True})
     if method=='GET' and path=='/api/google':
         return reply('200 OK', google_config())
-    static={'/':('index.html','text/html; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/gcal.js':('gcal.js','text/javascript; charset=utf-8'),'/planner.js':('planner.js','text/javascript; charset=utf-8')}
+    static={'/':('index.html','text/html; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/gcal.js':('gcal.js','text/javascript; charset=utf-8'),'/planner.js':('planner.js','text/javascript; charset=utf-8'),'/todo.js':('todo.js','text/javascript; charset=utf-8')}
     if method=='GET' and path in static:
         name,mime=static[path]
         return reply('200 OK',(ROOT/name).read_bytes(),mime)
@@ -260,7 +260,8 @@ def application(env, respond):
             s.update(ai_times=recent+[time.time()],ai_busy=True)
             events,timetable=list(s['events']),s['timetable']
         try:
-            return reply('200 OK',planner.ask(body.get('messages'),events,timetable))
+            result=planner.schedule(events,timetable) if body.get('mode')=='schedule' else planner.ask(body.get('messages'),events,timetable,body.get('schedule'))
+            return reply('200 OK',result)
         except planner.PlannerError as exc:
             return reply(f'{exc.status} {HTTP_TEXT.get(exc.status,"Error")}',{'error':exc.message})
         finally:

@@ -7,6 +7,7 @@
 <title>StudySync | Smart academic schedule</title>
 <link href="/style.css" rel="stylesheet"/>
 <script defer="" src="/gcal.js"></script>
+<script defer="" src="/todo.js"></script>
 <script defer="" src="/app.js"></script>
 <script defer="" src="/planner.js"></script>
 </head>
@@ -213,6 +214,14 @@
 </div>
 
 </div>
+</section>
+<section class="todo card-shell" id="todo-zone" aria-labelledby="todo-heading">
+<div class="todo-top">
+<div class="todo-eyebrow"><span class="eyebrow">TASK TRACKER</span><span class="todo-pill" id="todo-count">ASSIGNMENTS</span></div>
+<h2 id="todo-heading">Assignment To-Do List.</h2>
+<p>Your PutraBLAST assignments with submission status, and when to start each one, as planned by the AI Planner.</p>
+</div>
+<div id="todo-body" aria-live="polite"></div>
 </section>
 <p class="footnote">Local prototype inspired by your provided aesthetic direction, but the schedule factory and interface assets here are original approximations built with HTML, CSS and JavaScript. Keep the Python server and minimized connector browser running for hourly synchronization. Reopening or refreshing StudySync requires a fresh UPM sign-in. Reconnect if UPM expires the session.</p>
 </section>

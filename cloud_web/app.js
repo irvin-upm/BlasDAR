@@ -384,6 +384,7 @@ function commitEvents(nextEvents, fingerprint) {
   }
   refreshOptions();
   window.StudySyncGoogle?.setEvents(events);
+  window.StudySyncTodo?.setEvents(events);
   render();
 }
 
