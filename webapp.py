@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from session_worker import SessionWorker
 from timetable import parse_timetable_html, MAX_HTML
 from google_config import CSP, google_config
+import planner
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'data' / 'events.json'
@@ -39,6 +40,7 @@ class SyncEngine:
         self.timetable_message = 'Connect e-SMP to load your class timetable.'
         self.preference = path.with_name(path.stem + "_settings.json")
         self.lock = threading.RLock()
+        self.ai_busy = False
         self.events = []
         self.status = 'not_connected'
         self.message = 'Connect to PutraBLAST to import your academic calendar.'
@@ -251,11 +253,38 @@ def make_handler(engine, port=PORT):
             files = {'/': ('index.html', 'text/html; charset=utf-8'),
                      '/style.css': ('style.css', 'text/css; charset=utf-8'),
                      '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
-                     '/gcal.js': ('gcal.js', 'text/javascript; charset=utf-8')}
+                     '/gcal.js': ('gcal.js', 'text/javascript; charset=utf-8'),
+                     '/planner.js': ('planner.js', 'text/javascript; charset=utf-8')}
             if path in files:
                 name, mime = files[path]
                 return self.respond(200, (ROOT / 'web' / name).read_bytes(), mime)
             self.respond(404, {'error': 'Not found'})
+
+        def ask_planner(self):
+            try:
+                length = int(self.headers.get('Content-Length') or 0)
+                if not 0 < length <= 64 * 1024:
+                    raise ValueError()
+                body = json.loads(self.rfile.read(length))
+                if not isinstance(body, dict):
+                    raise ValueError()
+            except (ValueError, UnicodeError):
+                return self.respond(400, {'error': 'Invalid chat message.'})
+            with engine.lock:
+                if not engine.valid_view(self.headers.get('X-StudySync-View')):
+                    return self.respond(409, {'error': 'Open a fresh StudySync page to sign in.'})
+                if engine.ai_busy:
+                    return self.respond(429, {'error': 'The AI Planner is still answering your last message.'})
+                engine.ai_busy = True
+                events, timetable = list(engine.events), engine.timetable
+            try:  # the AI call runs outside the engine lock
+                status, result = 200, planner.ask(body.get('messages'), events, timetable)
+            except planner.PlannerError as exc:
+                status, result = exc.status, {'error': exc.message}
+            finally:
+                with engine.lock:  # free before replying, so an immediate follow-up is accepted
+                    engine.ai_busy = False
+            self.respond(status, result)
 
         def do_POST(self):
             if not self.valid(): return
@@ -264,6 +293,8 @@ def make_handler(engine, port=PORT):
             path = urlsplit(self.path).path
             if path == '/api/open':
                 return self.respond(200, engine.open_view())
+            if path == '/api/planner':
+                return self.ask_planner()
             body = {}
             if path == '/api/timetable-import':
                 try:

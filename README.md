@@ -48,7 +48,7 @@ Python 3.12+ recommended. Run `python -m pip install -r requirements-cloud.txt` 
 
 ## 7. Tests
 
-`python -m unittest discover -s tests -v` `node tests/test_extension.js` and `node tests/test_gcal.js`. The JS tests simulate Chrome APIs and a Moodle calendar. They test timestamp lookup, minimized activity URLs, origin restriction, job isolation, account matching, expired sessions and tab cleanup. Actual extension browser integration and UPM login require testing on a student's device; the test environment blocked Chromium navigation. Railway deployment has not been executed by this project package.
+`python -m unittest discover -s tests -v` `node tests/test_extension.js` and `node tests/test_gcal.js`. The AI Planner tests mock the ILMU API; no key is needed. The JS tests simulate Chrome APIs and a Moodle calendar. They test timestamp lookup, minimized activity URLs, origin restriction, job isolation, account matching, expired sessions and tab cleanup. Actual extension browser integration and UPM login require testing on a student's device; the test environment blocked Chromium navigation. Railway deployment has not been executed by this project package.
 
 ## 8. Google Calendar link (UPM Google accounts only)
 
@@ -72,6 +72,24 @@ Setup (once, by whoever runs the server):
 4. Set the variable `GOOGLE_CLIENT_ID` to the client ID (`…apps.googleusercontent.com`): in Railway under **Variables**, locally in `.env`. `GOOGLE_ALLOWED_DOMAINS` is optional, defaults to `upm.edu.my` and takes a comma-separated list. Locally, open StudySync at `http://localhost:8765`.
 
 UPM's Workspace administrators can block third-party apps; if so, the Google sign-in window shows an "access blocked" message and needs their approval.
+
+## 9. AI Planner (ILMU)
+
+The **✦ AI Planner** button at the bottom right of the calendar opens a chat window on the same page. It first answers "which work should I complete first, and which is most important?" with three sections: *Do first*, *Important, plan ahead* and *This week*. The student can then ask follow-up questions. ↻ makes a fresh plan, and × or Esc closes the chat.
+
+- It uses ILMU's Anthropic-compatible Messages API (`POST {ILMU_BASE_URL}/v1/messages`). The page talks only to StudySync. StudySync's server adds the work list and calls ILMU with the key, which never reaches the browser.
+- **What is sent:** outstanding work only, meaning items not submitted, due in the future or overdue by up to 14 days. For each item: title, course, type, due time and status, plus the weekly class times when a timetable is loaded. Descriptions, links, names, emails and Google events are not sent. The chat lives only in the open tab.
+- **Limits:** one question at a time and 30 messages an hour per page. Answers are capped at about 1,500 tokens.
+
+Set these variables in Railway under **Variables**, or locally in `.env`. Never commit the key.
+
+```
+ILMU_API_KEY=your-ilmu-key
+ILMU_BASE_URL=https://api.ilmu.ai/anthropic   # optional, this is the default
+ILMU_MODEL=ilmu-glm-5.3                       # optional, this is the default
+```
+
+These are the same values as `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` and `ANTHROPIC_MODEL` in an ILMU Claude Code `settings.json`. To use the faster model, set `ILMU_MODEL=ilmu-mini-v3.3`.
 
 ## V11 upgrade
 

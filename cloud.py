@@ -19,6 +19,7 @@ from models import normalize_date, classify, event_phase, safe_activity_url, SUB
 from calendar_feed import validate_url, parse_ics
 from timetable import parse_timetable_html
 from google_config import CSP, google_config
+import planner
 
 ROOT = Path(__file__).resolve().parent / 'cloud_web'
 EXTENSION = ROOT.parent / 'chrome_extension'
@@ -26,6 +27,8 @@ INTERVAL = 3600
 TTL = 24 * 3600
 MAX_SESSIONS = 100
 MAX_BODY = 2 * 1024 * 1024
+AI_PER_HOUR = 30
+HTTP_TEXT = {400: 'Bad Request', 429: 'Too Many Requests', 502: 'Bad Gateway', 503: 'Service Unavailable'}
 LOCK = threading.RLock()
 SESSIONS = {}
 POOL = ThreadPoolExecutor(max_workers=4)
@@ -219,7 +222,7 @@ def application(env, respond):
         return reply('200 OK', {'ok':True})
     if method=='GET' and path=='/api/google':
         return reply('200 OK', google_config())
-    static={'/':('index.html','text/html; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/gcal.js':('gcal.js','text/javascript; charset=utf-8')}
+    static={'/':('index.html','text/html; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/gcal.js':('gcal.js','text/javascript; charset=utf-8'),'/planner.js':('planner.js','text/javascript; charset=utf-8')}
     if method=='GET' and path in static:
         name,mime=static[path]
         return reply('200 OK',(ROOT/name).read_bytes(),mime)
@@ -243,6 +246,26 @@ def application(env, respond):
         except Exception as exc:
             print('[E-SMP] Timetable parse failed:', type(exc).__name__, flush=True)
             return reply('500 Internal Server Error',{'error':'StudySync could not read that timetable. Try again, or import a saved My Timetable page.'})
+    if method=='POST' and path=='/api/planner':
+        # The AI call can take a while, so it runs outside the global lock on a copy of the work list.
+        with LOCK:
+            s=SESSIONS.get(env.get('HTTP_X_STUDYSYNC_VIEW',''))
+            if s is None:
+                return reply('409 Conflict',{'error':'Session expired. Reload to reconnect.'})
+            recent=[t for t in s.get('ai_times',[]) if time.time()-t<3600]
+            if s.get('ai_busy'):
+                return reply('429 Too Many Requests',{'error':'The AI Planner is still answering your last message.'})
+            if len(recent)>=AI_PER_HOUR:
+                return reply('429 Too Many Requests',{'error':f'AI Planner limit reached ({AI_PER_HOUR} messages an hour). Try again later.'})
+            s.update(ai_times=recent+[time.time()],ai_busy=True)
+            events,timetable=list(s['events']),s['timetable']
+        try:
+            return reply('200 OK',planner.ask(body.get('messages'),events,timetable))
+        except planner.PlannerError as exc:
+            return reply(f'{exc.status} {HTTP_TEXT.get(exc.status,"Error")}',{'error':exc.message})
+        finally:
+            with LOCK:
+                s['ai_busy']=False
     with LOCK:
         cleanup()
         if path=='/api/open' and method=='POST':
