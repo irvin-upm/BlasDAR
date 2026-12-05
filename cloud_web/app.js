@@ -38,7 +38,7 @@ function connectorRequest(action, extra = {}, timeout = 40000) {
         done({
           status: "error",
           message:
-            "Chrome connector did not respond. Install or reload it, then refresh StudySync.",
+            "Chrome connector did not respond. Install or reload it, then refresh BlasDAR.",
         }),
       timeout,
     );
@@ -691,9 +691,9 @@ async function action(path, payload) {
     }
   } catch {
     $("gate-message").textContent =
-      "Could not reach StudySync. Reload and try again.";
+      "Could not reach BlasDAR. Reload and try again.";
     $("gate-reload").hidden = false;
-    $("message").textContent = "Could not reach StudySync.";
+    $("message").textContent = "Could not reach BlasDAR.";
     prevBusy = false;
     hideCalendarOverlay();
     setSyncStage("idle");
@@ -936,7 +936,7 @@ async function connectTimetable() {
   if (ttClientBusy || !viewToken || viewInvalid) return;
   if (!timetableConnector) {
     ttClientMessage =
-      "Install or update the StudySync Chrome connector (v1.2.0) to connect e-SMP, or import a saved My Timetable page.";
+      "Install or update the BlasDAR Chrome connector (v1.2.0) to connect e-SMP, or import a saved My Timetable page.";
     updateTimetable(latestState);
     return;
   }
@@ -1195,7 +1195,7 @@ async function postTimetable(path, payload) {
       s = await r.json();
     } catch {
       s = {
-        error: `StudySync server error (HTTP ${r.status}). Try again in a moment.`,
+        error: `BlasDAR server error (HTTP ${r.status}). Try again in a moment.`,
       };
     }
     if (s.status) {
@@ -1205,7 +1205,7 @@ async function postTimetable(path, payload) {
     } else if (r.status === 409) invalidateView();
     else ttClientMessage = s.error || "Timetable request failed.";
   } catch {
-    ttClientMessage = "Could not reach StudySync. Try again.";
+    ttClientMessage = "Could not reach BlasDAR. Try again.";
   } finally {
     ttClientBusy = false;
     updateTimetable(latestState);

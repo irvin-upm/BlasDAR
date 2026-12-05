@@ -1,11 +1,11 @@
 'use strict';
 // Two-way Google Calendar link (UPM Google accounts only):
-//  * StudySync -> Google: not-yet-submitted assignments (reminders 24 h and 1 h before
+//  * BlasDAR -> Google: not-yet-submitted assignments (reminders 24 h and 1 h before
 //    the due time) and upcoming attendance sessions (reminder when attendance opens).
-//  * Google -> StudySync: the student's own Google Calendar events (Meet calls and so on),
-//    shown in pink on the StudySync calendar.
+//  * Google -> BlasDAR: the student's own Google Calendar events (Meet calls and so on),
+//    shown in pink on the BlasDAR calendar.
 // Google gives this page a short-lived Google gives this page a short-lived
-// access token, kept in memory only and never sent to the StudySync server.
+// access token, kept in memory only and never sent to the BlasDAR server.
 (() => {
   const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
   const SCOPE = 'openid email ' + CAL_SCOPE;
@@ -72,14 +72,14 @@
   async function init() {
     try { const r = await fetch('/api/google', { cache: 'no-store' }); config = r.ok ? await r.json() : null; } catch { config = null; }
     if (!config?.client_id || !Array.isArray(config.domains)) {
-      return show('Google Calendar sync is not set up on this StudySync server yet (GOOGLE_CLIENT_ID is missing).', 'unconfigured');
+      return show('Google Calendar sync is not set up on this BlasDAR server yet (GOOGLE_CLIENT_ID is missing).', 'unconfigured');
     }
     show('Loading Google sign-in…', 'busy');
     try { await loadGis(); } catch { return show('Could not load Google sign-in. Check your connection and reload the page.', 'error'); }
     client = google.accounts.oauth2.initTokenClient({
       client_id: config.client_id, scope: SCOPE, callback: onToken,
       error_callback: e => show(e?.type === 'popup_closed' ? 'Google sign-in window was closed.' :
-        e?.type === 'popup_failed_to_open' ? 'Allow pop-ups for StudySync, then connect again.' : 'Google sign-in did not finish.', 'off'),
+        e?.type === 'popup_failed_to_open' ? 'Allow pop-ups for BlasDAR, then connect again.' : 'Google sign-in did not finish.', 'off'),
     });
     const known = pref().email;
     show(known ? `Reconnect ${known} to keep your Google Calendar reminders up to date.`
@@ -96,7 +96,7 @@
     if (r?.error || !r?.access_token) return show('Google sign-in did not finish.', 'off');
     if (!google.accounts.oauth2.hasGrantedAllScopes(r, CAL_SCOPE)) {
       revoke(r.access_token);
-      return show('StudySync needs permission to add events to your Google Calendar. Connect again and tick the calendar box.', 'error');
+      return show('BlasDAR needs permission to add events to your Google Calendar. Connect again and tick the calendar box.', 'error');
     }
     show('Checking that this is a UPM Google account…', 'busy');
     let info = null;
@@ -118,10 +118,10 @@
     if (token) revoke(token);
     token = null; account = null; clearTimeout(expiryTimer); clearTimeout(timer); savePref(null);
     saveGoogleCache(null); publish([]);
-    show('Disconnected. Your Google events are no longer shown here. Events StudySync added stay in Google Calendar until you delete them there.', 'off');
+    show('Disconnected. Your Google events are no longer shown here. Events BlasDAR added stay in Google Calendar until you delete them there.', 'off');
   }
 
-  // ---- Planning: what StudySync puts in Google Calendar ----
+  // ---- Planning: what BlasDAR puts in Google Calendar ----
   function activity(e, mod) {
     try {
       const u = new URL(e.activity_url);
@@ -170,7 +170,7 @@
     const body = {
       summary: (attendance ? 'Attendance open · ' : '') + (code ? code + ' · ' : '') + title,
       description: [e.course, attendance ? 'Attendance opens now: take it on PutraBLAST.' : 'Status: Not yet submitted', url].filter(Boolean).join('\n') +
-        (attendance ? '\n\nAdded by StudySync.' : '\n\nAdded by StudySync. It is removed from this calendar once StudySync sees the assignment submitted.'),
+        (attendance ? '\n\nAdded by BlasDAR.' : '\n\nAdded by BlasDAR. It is removed from this calendar once BlasDAR sees the assignment submitted.'),
       start: { dateTime: iso, timeZone: 'Asia/Kuala_Lumpur' },
       end: { dateTime: iso, timeZone: 'Asia/Kuala_Lumpur' },
       transparency: 'transparent',
@@ -234,7 +234,7 @@
     return r;
   }
 
-  // ---- Google -> StudySync: the student's own calendar events ----
+  // ---- Google -> BlasDAR: the student's own calendar events ----
   function plainText(v) {
     return String(v || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n').replace(/<[^>]*>/g, '')
       .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
@@ -264,7 +264,7 @@
       if (page) q.set('pageToken', page);
       const r = await api('GET', CAL + '?' + q);
       for (const ev of r.items || []) {
-        // Skip what StudySync itself added: those already appear as PutraBLAST items.
+        // Skip what BlasDAR itself added: those already appear as PutraBLAST items.
         if (ev.status === 'cancelled' || ev.extendedProperties?.private?.studysync) continue;
         if (out.length < MAX_GOOGLE_EVENTS) out.push(fromGoogle(ev));
       }
@@ -312,7 +312,7 @@
     if (connected()) queueSync();
   }
 
-  // app.js subscribes to show Google events on the StudySync calendar.
+  // app.js subscribes to show Google events on the BlasDAR calendar.
   function onGoogleEvents(fn) { listeners.push(fn); fn(googleList); }
 
   window.StudySyncGoogle = { setEvents, onGoogleEvents };

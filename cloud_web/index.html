@@ -4,7 +4,7 @@
   <head>
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1" name="viewport" />
-    <title>StudySync | Smart academic schedule</title>
+    <title>BlasDAR | Blast Through Your Academic Chaos</title>
     <link href="/style.css" rel="stylesheet" />
     <script defer="" src="/gcal.js"></script>
     <script defer="" src="/todo.js"></script>
@@ -15,7 +15,7 @@
     <section id="login-gate" class="login-gate" aria-labelledby="gate-heading">
       <div class="gate-card">
         <div class="gate-brand">
-          <span class="brand-badge">S</span> study sync.
+          <span class="brand-badge">B</span> BlasDAR.
         </div>
         <div class="gate-art" aria-hidden="true">
           <svg viewBox="0 0 340 140">
@@ -93,11 +93,11 @@
           </svg>
         </div>
         <div class="eyebrow">YOUR ACADEMIC WORKSPACE</div>
-        <h1 id="gate-heading">Clock in.</h1>
+        <h1 id="gate-heading">Blast your calendar.</h1>
         <p>
           Sign in on the official UPM website. By connecting, you allow the
           Chrome connector to import up to six months of your own academic event
-          records into this temporary StudySync workspace.
+          records into this temporary BlasDAR workspace.
         </p>
         <div class="connector-status" id="connector-status" role="status">
           Checking Chrome connector…
@@ -108,10 +108,16 @@
         <button id="cancel-connector" class="cta-secondary" hidden>
           Cancel connection
         </button>
+        <p id="gate-message" role="status" aria-live="polite">
+          Preparing private workspace…
+        </p>
+        <button id="gate-reload" class="cta-secondary" hidden>
+          Reload BlasDAR
+        </button>
         <details class="connector-install" id="connector-install">
-          <summary>First time? Install the Chrome connector</summary>
+          <summary>First time? Install the BlasDAR Chrome extension</summary>
           <a class="cta-secondary export-link" href="/connector.zip" download
-            >Download Chrome connector ↓</a
+            >Download BlasDAR extension ↓</a
           >
           <ol>
             <li>Extract the downloaded ZIP.</li>
@@ -120,58 +126,23 @@
             <li>
               Select the extracted <strong>chrome_extension</strong> folder.
             </li>
-            <li>Refresh this StudySync page.</li>
+            <li>Refresh this BlasDAR page.</li>
           </ol>
         </details>
-        <details class="connector-install" id="fallback-options">
-          <summary>Other import options</summary>
-          <a
-            class="cta-secondary export-link"
-            href="https://putrablastdk.upm.edu.my/calendar/export.php"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Open official calendar export ↗</a
-          >
-          <label class="gate-label" for="feed-url"
-            >Private calendar subscription URL</label
-          >
-          <input
-            id="feed-url"
-            type="password"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="Paste generated calendar URL"
-          />
-          <button id="feed-connect" class="cta-secondary" disabled>
-            Connect subscription
-          </button>
-          <div class="gate-import">
-            <label for="import-file"
-              >Or import your .ics / events.json file</label
-            ><input id="import-file" type="file" accept=".ics,.json" disabled />
-          </div>
-        </details>
-        <p id="gate-message" role="status" aria-live="polite">
-          Preparing private workspace…
-        </p>
-        <button id="gate-reload" class="cta-secondary" hidden>
-          Reload StudySync
-        </button>
-        <small
-          >StudySync never reads your password or sends your UPM cookies to the
-          server. Only academic event records are imported. Your temporary
-          workspace expires within 24 hours or on disconnect/restart. This is a
-          calendar connection, not official UPM SSO.</small
-        >
+        <div class="legacy-import" hidden aria-hidden="true">
+          <input id="feed-url" type="hidden" />
+          <button id="feed-connect" type="button" disabled tabindex="-1"></button>
+          <input id="import-file" type="file" disabled tabindex="-1" />
+        </div>
       </div>
     </section>
     <header id="app-header" class="topbar" hidden>
       <div class="brandline">
-        <span class="brand-badge">S</span>
-        <div class="brand-name">study sync</div>
+        <span class="brand-badge">B</span>
+        <div class="brand-name">BlasDAR</div>
       </div>
       <nav class="topnav">
-        <a href="#sync-lab">Benefits</a>
+        <a href="#gcal-card">Sync with Google Calendar</a>
         <a href="#calendar-zone">Calendar</a>
         <button class="nav-login" id="connect-top">Disconnect</button>
       </nav>
@@ -180,8 +151,8 @@
       <section class="hero">
         <div class="hero-copy">
           <div class="eyebrow ink-light">AUTOMATE YOUR ACADEMIC LIFE</div>
-          <h1 class="hero-title"><span>study</span> sync.</h1>
-          <h2 class="hero-subtitle">Your deadlines. On the right track.</h2>
+          <h1 class="hero-title brand-title">BlasDAR<span class="title-dot">.</span></h1>
+          <h2 class="hero-subtitle">Blast Through Your Academic Chaos</h2>
           <p class="hero-text">
             Connect PutraBLAST and watch your academic assembly line deliver
             assignments, quizzes and deadlines to your calendar.
@@ -575,8 +546,10 @@
       <div aria-hidden="true" class="wave-divider">
         <svg preserveaspectratio="none" viewbox="0 0 1440 110">
           <path
+            class="wave-fill"
             d="M0,54 C80,82 160,82 240,54 C320,26 400,26 480,54 C560,82 640,82 720,54 C800,26 880,26 960,54 C1040,82 1120,82 1200,54 C1280,26 1360,26 1440,54 L1440,110 L0,110 Z"
           ></path>
+          <path class="wave-line" d="M0,54 C80,82 160,82 240,54 C320,26 400,26 480,54 C560,82 640,82 720,54 C800,26 880,26 960,54 C1040,82 1120,82 1200,54 C1280,26 1360,26 1440,54"></path>
         </svg>
       </div>
       <section class="yellow-zone">
@@ -967,13 +940,13 @@
             <h2>Factory-built schedule updates.</h2>
             <p>
               With the Chrome connector, your six-month calendar refreshes
-              hourly while this StudySync tab remains open and your UPM session
+              hourly while this BlasDAR tab remains open and your UPM session
               is valid. No university password or browser session is collected.
             </p>
             <div class="status-card">
               <h3 id="sync-title">Waiting for connection</h3>
-              <p id="sync-info">No academic data imported yet.</p>
-              <div class="sync-actions">
+              <p id="sync-info" hidden>No academic data imported yet.</p>
+              <div class="sync-actions" hidden>
                 <button class="cta-primary" id="connect">
                   Connect PutraBLAST
                 </button>
@@ -985,13 +958,14 @@
                 </button>
               </div>
               <div class="gcal-card" id="gcal-card" data-state="off">
+                <div class="gcal-badge" aria-hidden="true">📅</div>
                 <h4>Google Calendar reminders</h4>
                 <p id="gcal-message" role="status" aria-live="polite">
                   Loading Google Calendar sync…
                 </p>
                 <div class="sync-actions">
                   <button
-                    class="cta-secondary"
+                    class="cta-primary"
                     id="gcal-connect"
                     type="button"
                     disabled
@@ -999,7 +973,7 @@
                     Connect UPM Google Calendar
                   </button>
                   <button
-                    class="cta-secondary"
+                    class="cta-primary"
                     id="gcal-sync"
                     type="button"
                     hidden

@@ -1,5 +1,5 @@
 :root {
-  --pink: #e5a0d8;
+  --pink: #b3262d; /* Classic Crimson */
   --yellow: #efc84d;
   --cream: #f5efdf;
   --ink: #121212;
@@ -605,7 +605,7 @@ button {
   align-items: flex-end;
   justify-content: center;
   border-radius: 24px;
-  background: linear-gradient(180deg, #d59cd6, #f3b6d5 58%, #ffe4b0);
+  background: linear-gradient(180deg, #b3262d, #d9676c 58%, #ffe4b0);
   overflow: hidden;
   border: var(--border);
 }
@@ -1678,7 +1678,7 @@ dialog a {
   min-height: 100svh;
   display: grid;
   place-items: center;
-  background: #e5a0d8;
+  background: var(--pink);
   padding: 28px 16px;
 }
 .gate-card {
@@ -2132,3 +2132,94 @@ dialog a {
 .todo-empty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:30px 16px;margin:16px 0;border:2px dashed #121212;border-radius:18px;background:#fffdf3;text-align:center}.todo-empty strong{font-size:20px}.todo-empty p{margin:0;color:#5d564c}
 .todo-empty-icon{display:grid;place-items:center;width:42px;height:42px;border:2px solid #121212;border-radius:50%;background:#3ccf73;font-weight:900;font-size:20px}
 @media(max-width:640px){.todo{padding:14px}.todo-top h2{font-size:32px}.todo-item{grid-template-columns:auto 1fr;padding:12px}.todo-status{grid-column:2;justify-self:start}.todo-progress{flex-direction:column;align-items:stretch}.todo-track{flex-basis:auto}}
+
+/* ---- BlasDAR rebrand ---- */
+/* White text on Classic Crimson (dark text would be hard to read). */
+.hero .hero-subtitle,
+.hero .hero-text,
+.hero .hero-mini-status small {
+  color: #fff8f1;
+}
+.hero-title.brand-title {
+  text-transform: none;
+  font-size: clamp(64px, 9.5vw, 150px);
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+}
+.hero-title .title-dot {
+  display: inline;
+  font-size: inherit;
+  margin: 0;
+  color: var(--yellow);
+}
+/* Outline only the wave, not the flat bottom edge (that was the straight line). */
+.wave-divider .wave-fill {
+  stroke: none;
+}
+.wave-divider .wave-line {
+  fill: none;
+  stroke: #121212;
+  stroke-width: 4;
+}
+
+/* Google Calendar card: bigger and easier to spot. */
+.status-card .gcal-card {
+  margin-top: 14px;
+  padding: 26px 26px 24px;
+  border: var(--border);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.gcal-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: var(--border);
+  border-radius: 16px;
+  background: #ffe2a8;
+  font-size: 28px;
+  box-shadow: 2px 3px 0 #121212;
+}
+.status-card .gcal-card h4 {
+  margin: 14px 0 10px;
+  font-size: clamp(26px, 2.6vw, 34px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+.status-card .gcal-card p {
+  margin: 0 0 18px;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.status-card .gcal-card .cta-primary {
+  padding: 16px 24px;
+  font-size: 17px;
+  background: var(--pink);
+  color: #fff;
+}
+
+/* To-do list: the start date and reason are the point of the card, so make them stand out. */
+.todo-start {
+  margin-top: 10px;
+  font-size: 15.5px;
+  color: #2a1f6e;
+}
+.todo-start strong {
+  font-size: 16.5px;
+}
+.todo-start .todo-reason {
+  color: #241f1a;
+  font-weight: 600;
+}
+.todo-start.now strong {
+  color: var(--pink);
+}
+.todo-start .todo-rank {
+  font-size: 12.5px;
+  padding: 2px 9px;
+}
+.brand-name {
+  text-transform: none;
+}

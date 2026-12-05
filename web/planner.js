@@ -1,6 +1,6 @@
 'use strict';
 // AI Planner pop-out chat. Stays on the same page; the chat history lives only in this tab.
-// The page sends the chat text; StudySync's server adds the work list and calls the ILMU model.
+// The page sends the chat text; BlasDAR's server adds the work list and calls the ILMU model.
 (() => {
   const FIRST = 'Plan my work: which tasks should I complete first, and which are the most important?';
   const KEEP = 12; // messages sent back for context (the server also limits this)

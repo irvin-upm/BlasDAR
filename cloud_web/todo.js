@@ -13,7 +13,7 @@
   const dateFmt = new Intl.DateTimeFormat('en-MY', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const timeFmt = new Intl.DateTimeFormat('en-MY', { timeZone: zone, hour: 'numeric', minute: '2-digit' });
   const startFmt = new Intl.DateTimeFormat('en-MY', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
-  let items = [], filter = 'all', plan = loadPlan(), asking = false, triedFor = null, aiNote = '', timer = null;
+  let items = [], filter = 'all', plan = loadPlan(), asking = false, triedFor = null, timer = null;
 
   function node(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
   function loadPlan() { try { const p = JSON.parse(localStorage.getItem(PLAN_KEY) || 'null'); return p && typeof p.items === 'object' ? p : null; } catch { return null; } }
@@ -60,7 +60,7 @@
     const fp = fingerprint();
     if (!manual && (planCurrent() || triedFor === fp)) return;
     if (typeof viewToken !== 'string' || !viewToken) return;
-    triedFor = fp; asking = true; aiNote = 'AI Planner is choosing start dates…'; render();
+    triedFor = fp; asking = true; render();
     try {
       const r = await fetch('/api/planner', { method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-StudySync': '1', 'X-StudySync-View': viewToken },
@@ -71,9 +71,8 @@
       const map = {};
       for (const s of data.schedule) if (s && typeof s.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.start)) map[s.id] = { start: s.start, priority: Number(s.priority) || 999, reason: String(s.reason || '').slice(0, 160) };
       savePlan({ fingerprint: fp, at: new Date().toISOString(), items: map });
-      aiNote = '';
-    } catch (err) {
-      aiNote = err.message;
+    } catch {
+      // Cards without a plan show "No start date yet"; the next change in assignments asks again.
     } finally {
       asking = false; render();
     }
@@ -126,7 +125,7 @@
     $t('todo-count').textContent = items.length ? (open.length ? `${open.length} TO DO` : 'ALL DONE') : 'NO ASSIGNMENTS';
     body.replaceChildren();
     if (!items.length) {
-      body.append(empty('No assignments', 'There are no assignments due right now. New coursework appears here after StudySync syncs PutraBLAST.'));
+      body.append(empty('No assignments', 'There are no assignments due right now. New coursework appears here after BlasDAR syncs PutraBLAST.'));
       return;
     }
     // Filters
@@ -139,14 +138,6 @@
       filters.append(b);
     }
     bar.append(filters);
-    if (open.length) {
-      const ai = node('div', 'todo-ai');
-      if (aiNote) ai.append(node('span', 'todo-ai-note' + (asking ? '' : ' error'), aiNote));
-      else if (plan?.at && planCurrent()) ai.append(node('span', 'todo-ai-note', 'Start dates by AI Planner · ' + new Intl.DateTimeFormat('en-MY', { timeZone: zone, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(plan.at))));
-      const b = node('button', 'todo-ai-btn', asking ? 'Planning…' : planCurrent() ? '✦ Re-plan start dates' : '✦ Get start dates');
-      b.type = 'button'; b.disabled = asking; b.addEventListener('click', () => askAi(true));
-      ai.append(b); bar.append(ai);
-    }
     // Progress
     const pct = Math.round(done / items.length * 100);
     const prog = node('div', 'todo-progress');

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "StudySync PutraBLAST Connector",
+  "name": "BlasDAR",
   "version": "1.2.0",
-  "description": "Import up to six months of your own PutraBLAST academic calendar into StudySync.",
+  "description": "Import up to six months of your own PutraBLAST academic calendar into BlasDAR.",
   "minimum_chrome_version": "120",
   "permissions": [
     "scripting",
@@ -30,6 +30,6 @@
     }
   ],
   "action": {
-    "default_title": "StudySync Connector \u2014 open your StudySync website"
+    "default_title": "BlasDAR \u2014 open your BlasDAR website"
   }
 }

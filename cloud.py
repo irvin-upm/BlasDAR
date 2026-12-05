@@ -106,7 +106,7 @@ def snapshot(s):
 
 
 def new_session():
-    return dict(status='not_connected', message='Connect through the StudySync Chrome extension or import a calendar file.', events=[],
+    return dict(status='not_connected', message='Connect through the BlasDAR Chrome extension.', events=[],
                 last_sync=None, next_sync=None, auto_sync=False, busy=False, signed_in=False, can_sync=False,
                 url=None, expires=time.time()+TTL, last_attempt=0, created=time.time(),
                 timetable=None, timetable_message='Connect e-SMP to load your class timetable.', timetable_attempt=0)
@@ -177,7 +177,7 @@ def origins():
 
 
 def connector_zip():
-    """Build a downloadable extension restricted to the configured StudySync origins."""
+    """Build a downloadable extension restricted to the configured BlasDAR origins."""
     allowed=[]
     patterns=set()
     for origin in sorted(origins()):
@@ -203,7 +203,7 @@ def connector_zip():
         z.writestr('chrome_extension/config.js','const STUDYSYNC_ORIGINS = '+json.dumps(allowed)+';\n')
         for file in ('background.js','bridge.js','scraper.js'):
             z.write(EXTENSION/file,'chrome_extension/'+file)
-        z.writestr('INSTALL.txt','Extract this ZIP. Open chrome://extensions, enable Developer mode, click Load unpacked and select chrome_extension. Refresh StudySync. Only enter your credentials on the official UPM website.')
+        z.writestr('INSTALL.txt','Extract this ZIP. Open chrome://extensions, enable Developer mode, click Load unpacked and select chrome_extension. Refresh BlasDAR. Only enter your credentials on the official UPM website.')
     return buffer.getvalue()
 
 def application(env, respond):
@@ -215,7 +215,7 @@ def application(env, respond):
         return [data]
     if method=='GET' and path=='/connector.zip':
         try:
-            return reply('200 OK',connector_zip(),'application/zip', [('Content-Disposition','attachment; filename=StudySync_Chrome_Connector.zip')])
+            return reply('200 OK',connector_zip(),'application/zip', [('Content-Disposition','attachment; filename=BlasDAR_Chrome_Extension.zip')])
         except ValueError:
             return reply('503 Service Unavailable',{'error':'Set PUBLIC_ORIGIN to the Railway HTTPS domain first.'})
     if method=='GET' and path=='/health':
@@ -245,7 +245,7 @@ def application(env, respond):
             parsed_timetable=parse_timetable_html(body['content'])
         except Exception as exc:
             print('[E-SMP] Timetable parse failed:', type(exc).__name__, flush=True)
-            return reply('500 Internal Server Error',{'error':'StudySync could not read that timetable. Try again, or import a saved My Timetable page.'})
+            return reply('500 Internal Server Error',{'error':'BlasDAR could not read that timetable. Try again, or import a saved My Timetable page.'})
     if method=='POST' and path=='/api/planner':
         # The AI call can take a while, so it runs outside the global lock on a copy of the work list.
         with LOCK:

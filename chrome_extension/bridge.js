@@ -1,5 +1,5 @@
 'use strict';
-// This script runs only on the configured StudySync origin. No UPM credentials are read.
+// This script runs only on the configured BlasDAR origin. No UPM credentials are read.
 window.addEventListener('message', event => {
   if (event.source !== window || event.origin !== location.origin) return;
   const m = event.data;

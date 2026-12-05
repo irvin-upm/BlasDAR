@@ -23,11 +23,11 @@ async function start(m,sender){
     if(m.kind!=='timetable'&&(m.background||m.refresh===true)&&(!binding||!binding.account||Date.now()-binding.created>86400000))return {status:'error',message:'Reconnect to verify your UPM account.'};
     // Only one import per website tab; refresh/reopen starts a separate connection.
     for(const [id,j] of Object.entries(jobs))if(j.ownerTab===sender.tab.id&&(j.kind||'calendar')===(m.kind==='timetable'?'timetable':'calendar')){delete jobs[id];await removeTab(j.tab);}
-    if(Object.keys(jobs).length>=4)return {status:'error',message:'Too many active connections. Close unused StudySync tabs.'};
+    if(Object.keys(jobs).length>=4)return {status:'error',message:'Too many active connections. Close unused BlasDAR tabs.'};
     const timetable=m.kind==='timetable';
     const tab=await chrome.tabs.create({url:timetable?ESMP_START:CALENDAR,active:timetable||!m.background});
     const job=crypto.randomUUID();jobs[job]={owner:who,ownerTab:sender.tab.id,tab:tab.id,created:Date.now(),background:!timetable&&m.background===true,account:!timetable&&(m.background||m.refresh===true)?binding.account:null,redirects:0,kind:timetable?'timetable':'calendar',clicks:0};
-    if(timetable)return {status:'waiting',job,message:'Sign in on the official e-SMP tab. StudySync will open My Timetable.'};
+    if(timetable)return {status:'waiting',job,message:'Sign in on the official e-SMP tab. BlasDAR will open My Timetable.'};
     return {status:'waiting',job,message:m.background?'Checking saved UPM session…':'Complete sign-in on the official UPM tab, if prompted.'};
   });
 }
@@ -65,7 +65,7 @@ async function pollTimetable(id,who,j){
   let tab;try{tab=await chrome.tabs.get(j.tab);}catch{return finish(id,who,{status:'error',message:'e-SMP tab was closed.'});}
   if(tab.status!=='complete')return {status:'waiting',job:id,message:'Opening e-SMP…'};
   let u;try{u=new URL(tab.url);}catch{return {status:'waiting',job:id,message:'Opening e-SMP…'};}
-  if(u.origin!==ESMP)return {status:'waiting',job:id,message:'Open e-SMP and My Timetable in the StudySync tab.'};
+  if(u.origin!==ESMP)return {status:'waiting',job:id,message:'Open e-SMP and My Timetable in the BlasDAR tab.'};
   let frames=[];
   try{frames=await chrome.scripting.executeScript({target:{tabId:j.tab,allFrames:true},func:scrapeTimetable,args:[j.clicks<3]});}catch{return {status:'waiting',job:id,message:'Waiting for e-SMP…'};}
   const results=frames.map(f=>f?.result).filter(Boolean);

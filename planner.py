@@ -82,7 +82,7 @@ def work_items(events, at=None, internal=False):
     """Outstanding work only: not submitted, due in the future or overdue by at most two weeks.
 
     Each item gets a short reference (w1, w2…) for the AI to answer with. With internal=True the
-    StudySync event id and due date are kept too; they are never sent to the AI."""
+    BlasDAR event id and due date are kept too; they are never sent to the AI."""
     at = at or now()
     items = []
     for e in events or []:
@@ -164,7 +164,7 @@ def system_prompt(items, classes, at=None, starts=()):
     at = at or now()
     items = [{k: v for k, v in i.items() if not k.startswith('_')} for i in items]
     return (
-        "You are StudySync's AI Planner for a student at Universiti Putra Malaysia (UPM).\n"
+        "You are BlasDAR's AI Planner for a student at Universiti Putra Malaysia (UPM).\n"
         f"Now: {at.strftime('%A %d %B %Y, %I:%M %p')} (Malaysia time).\n\n"
         "Help the student decide what to complete first and what matters most, using ONLY the work list below. "
         "Weigh: overdue or soonest deadline first; larger assessments (Project, Test, Presentation) above smaller ones "
@@ -187,7 +187,7 @@ def system_prompt(items, classes, at=None, starts=()):
 
 
 SCHEDULE_PROMPT = (
-    "You are StudySync's AI Planner for a student at Universiti Putra Malaysia (UPM).\n"
+    "You are BlasDAR's AI Planner for a student at Universiti Putra Malaysia (UPM).\n"
     "Now: {now} (Malaysia time). Today is {today}.\n\n"
     "For EVERY item in the work list, choose the date the student should START working on it and a priority rank "
     "(1 = do first; each rank used once). Give bigger work more lead time: Project, Test or Presentation roughly 5-10 days "
@@ -219,7 +219,7 @@ def _call(system, messages, max_tokens=MAX_TOKENS):
         SLOTS.release()
     if r.status_code in (401, 403):
         print('[AI] Rejected key or model:', r.status_code, flush=True)
-        raise PlannerError(502, 'The AI service rejected StudySync\'s API key. Check ILMU_API_KEY.')
+        raise PlannerError(502, 'The AI service rejected BlasDAR\'s API key. Check ILMU_API_KEY.')
     if r.status_code == 429:
         raise PlannerError(429, 'The AI service is rate-limited right now. Try again in a minute.')
     if r.status_code != 200:
@@ -261,7 +261,7 @@ def schedule(events, timetable=None):
         answer = _json_array(text)
     except ValueError:
         print('[AI] Unreadable schedule:', text[:200], flush=True)
-        raise PlannerError(502, 'The AI Planner sent start dates StudySync could not read. Try again.')
+        raise PlannerError(502, 'The AI Planner sent start dates BlasDAR could not read. Try again.')
     by_ref, out, used = {i['ref']: i for i in items}, [], set()
     for a in answer:
         item = by_ref.get(a.get('ref')) if isinstance(a, dict) else None
