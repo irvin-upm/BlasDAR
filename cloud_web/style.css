@@ -1614,12 +1614,14 @@ dialog a {
 }
 #calendar-zone,
 #sync-lab,
+#todo-zone,
 #schedule {
   scroll-margin-top: 100px;
 }
 @media (max-width: 640px) {
   #calendar-zone,
   #sync-lab,
+  #todo-zone,
   #schedule {
     scroll-margin-top: 145px;
   }
@@ -2222,4 +2224,40 @@ dialog a {
 }
 .brand-name {
   text-transform: none;
+}
+
+/* Login: judges' demo and copyable chrome://extensions address */
+.demo-box {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 4px;
+  padding: 12px;
+  border: 2px dashed #121212;
+  border-radius: 16px;
+  background: #fff4d6;
+}
+.demo-box .demo-button {
+  width: 100%;
+}
+.demo-box small {
+  font-size: 12px;
+  color: #4d463e;
+}
+.copy-link {
+  padding: 1px 6px;
+  border: 2px solid #121212;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-weight: 800;
+  color: var(--pink);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.copy-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1f8a4c;
 }

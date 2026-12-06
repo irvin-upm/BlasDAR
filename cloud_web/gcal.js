@@ -315,7 +315,10 @@
   // app.js subscribes to show Google events on the BlasDAR calendar.
   function onGoogleEvents(fn) { listeners.push(fn); fn(googleList); }
 
-  window.StudySyncGoogle = { setEvents, onGoogleEvents };
+  // Judges' demo: show sample Google events (not saved, not sent anywhere).
+  function showDemo(list) { publish(Array.isArray(list) ? list.filter(e => e && e.source === 'google') : []); }
+
+  window.StudySyncGoogle = { setEvents, onGoogleEvents, showDemo };
   googleList = pref().email ? loadGoogleCache() : [];
   $g('gcal-connect').addEventListener('click', connect);
   $g('gcal-sync').addEventListener('click', () => queueSync(0));

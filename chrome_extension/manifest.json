@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BlasDAR",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Import up to six months of your own PutraBLAST academic calendar into BlasDAR.",
   "minimum_chrome_version": "120",
   "permissions": [

@@ -105,6 +105,12 @@
         <button id="gate-connect" class="cta-primary" disabled>
           Continue with UPM-ID →
         </button>
+        <div class="demo-box">
+          <button id="demo-load" class="cta-secondary demo-button" type="button">
+            Judges: try the demo calendar →
+          </button>
+          <small>No UPM account needed. Loads a sample student calendar for December 2026.</small>
+        </div>
         <button id="cancel-connector" class="cta-secondary" hidden>
           Cancel connection
         </button>
@@ -121,8 +127,14 @@
           >
           <ol>
             <li>Extract the downloaded ZIP.</li>
-            <li>Open <strong>chrome://extensions</strong> in Chrome.</li>
-            <li>Enable Developer mode → Load unpacked.</li>
+            <li>
+              Open
+              <button type="button" class="copy-link" id="copy-extensions-url" title="Click to copy">chrome://extensions</button>
+              in a new Chrome tab: click it to copy, then paste it into the address bar.
+              <span class="copy-note" id="copy-extensions-note" role="status" aria-live="polite"></span>
+            </li>
+            <li>Turn on <strong>Developer mode</strong> (top right).</li>
+            <li>Click <strong>Load unpacked</strong> (top left).</li>
             <li>
               Select the extracted <strong>chrome_extension</strong> folder.
             </li>
@@ -142,7 +154,8 @@
         <div class="brand-name">BlasDAR</div>
       </div>
       <nav class="topnav">
-        <a href="#gcal-card">Sync with Google Calendar</a>
+        <a href="#sync-lab">Sync with Google Calendar</a>
+        <a href="#todo-zone">To-Do List</a>
         <a href="#calendar-zone">Calendar</a>
         <button class="nav-login" id="connect-top">Disconnect</button>
       </nav>

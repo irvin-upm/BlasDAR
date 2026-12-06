@@ -12,10 +12,18 @@ const locks=new Set();
 let serial=Promise.resolve();
 function atomic(fn){const next=serial.then(async()=>{const stored=await chrome.storage.session.get([jobsKey,bindingsKey]);const jobs=stored[jobsKey]||{},bindings=stored[bindingsKey]||{};const result=await fn(jobs,bindings);await chrome.storage.session.set({[jobsKey]:jobs,[bindingsKey]:bindings});return result;});serial=next.catch(()=>{});return next;}
 async function removeTab(id){try{await chrome.tabs.remove(id);}catch{}}
+// When the connector tab closes, Chrome would show whichever tab it picks next. If the student was
+// looking at the connector tab, bring the BlasDAR tab (and its window) to the front instead.
+async function closeAndReturn(id,ownerTab){
+  let wasActive=false;try{wasActive=(await chrome.tabs.get(id)).active;}catch{}
+  await removeTab(id);
+  if(!wasActive||!Number.isInteger(ownerTab))return;
+  try{const tab=await chrome.tabs.update(ownerTab,{active:true});if(tab?.windowId!==undefined)await chrome.windows.update(tab.windowId,{focused:true});}catch{}
+}
 function owner(sender){return `${sender.tab?.id}:${sender.documentId||''}`;}
 function allowed(sender){try{return sender.id===chrome.runtime.id&&sender.frameId===0&&Number.isInteger(sender.tab?.id)&&STUDYSYNC_ORIGINS.includes(new URL(sender.url).origin);}catch{return false;}}
 async function takeJob(id,who){return atomic(jobs=>{const j=jobs[id];return j&&j.owner===who?{...j}:null;});}
-async function finish(id,who,result){const j=await atomic(jobs=>{const v=jobs[id];if(!v||v.owner!==who)return null;delete jobs[id];return v;});if(j)await removeTab(j.tab);return j?result:{status:'error',message:'Connection cancelled.'};}
+async function finish(id,who,result){const j=await atomic(jobs=>{const v=jobs[id];if(!v||v.owner!==who)return null;delete jobs[id];return v;});if(j)await closeAndReturn(j.tab,j.ownerTab);return j?result:{status:'error',message:'Connection cancelled.'};}
 async function start(m,sender){
   const who=owner(sender);
   return atomic(async (jobs,bindings)=>{

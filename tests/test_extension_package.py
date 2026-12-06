@@ -12,7 +12,7 @@ class ExtensionPackageTests(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             manifest=json.loads(z.read('chrome_extension/manifest.json'))
             self.assertEqual(manifest['manifest_version'],3)
-            self.assertEqual(manifest['version'],'1.2.0')
+            self.assertEqual(manifest['version'],'1.2.1')
             self.assertEqual(manifest['content_scripts'][0]['matches'],['https://studysync-example.up.railway.app/*'])
             self.assertEqual(manifest['host_permissions'],['https://putrablastdk.upm.edu.my/*','https://esmp.upm.edu.my/*'])
             self.assertNotIn('cookies',manifest['permissions'])

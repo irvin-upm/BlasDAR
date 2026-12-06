@@ -1217,3 +1217,34 @@ window.StudySyncGoogle?.onGoogleEvents((list) => {
   refreshOptions();
   render();
 });
+
+// Judges' demo: loads a sample December 2026 calendar, no UPM account needed.
+$("demo-load").addEventListener("click", async () => {
+  const button = $("demo-load");
+  button.disabled = true;
+  $("gate-message").textContent = "Loading the demo calendar…";
+  try {
+    const r = await fetch("/demo-events.json", { cache: "no-store" });
+    if (!r.ok) throw new Error();
+    const demo = await r.json();
+    const ok = await action("import", { format: "json", content: demo.events });
+    if (ok) window.StudySyncGoogle?.showDemo(demo.google_events || []);
+    else if ($("gate-message").textContent === "Loading the demo calendar…")
+      $("gate-message").textContent = "BlasDAR is still starting. Try the demo again in a moment.";
+  } catch {
+    $("gate-message").textContent = "Could not load the demo. Reload and try again.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// chrome:// pages cannot be opened from a website, so the address is copied for the student.
+$("copy-extensions-url").addEventListener("click", async () => {
+  const note = $("copy-extensions-note");
+  try {
+    await navigator.clipboard.writeText("chrome://extensions");
+    note.textContent = "Copied! Open a new tab (Ctrl+T), paste it (Ctrl+V) and press Enter.";
+  } catch {
+    note.textContent = "Copy this address into a new tab: chrome://extensions";
+  }
+});
