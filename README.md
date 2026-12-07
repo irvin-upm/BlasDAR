@@ -1,4 +1,6 @@
-# BlasDAR — Blast Through Your Academic Chaos
+# BlasDAR — Blast Through Your Academic Chaos by SoHighs
+
+Team: LIM JUN WEI, ERVIN TONG YUAN ZHEN, TEE WEI HON, LIM QIN KAI
 
 BlasDAR imports a consenting student's own PutraBLAST six-month academic calendar into a private, temporary cloud workspace. It keeps the retro assembly-line interface, the full-width monthly calendar, filters, verified dates, details and animation, and connects with one click after a one-time Chrome extension installation. This is **not** official UPM SSO: sign-in happens only at PutraBLAST/UPM.
 
