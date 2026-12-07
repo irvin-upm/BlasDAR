@@ -23,6 +23,14 @@ class DemoDatasetTests(unittest.TestCase):
         self.assertNotIn('upm.edu.my', DEMO.read_text(encoding='utf-8'))
         self.assertEqual([g['source'] for g in data['google_events']], ['google'])
 
+    def test_demo_timetable_matches_image(self):
+        from timetable import parse_timetable_html
+        tt = parse_timetable_html(json.loads(DEMO.read_text(encoding='utf-8'))['timetable_html'])
+        self.assertEqual(len(tt['entries']), 17)
+        self.assertEqual({e['code'] for e in tt['entries']}, {'LPE2503', 'CCS3400', 'CCS3202', 'CND3200', 'SSW3302'})
+        self.assertEqual(sorted({e['day'] for e in tt['entries']}), [0, 1, 2, 3])
+        self.assertEqual([e['kind'] for e in tt['entries'] if e['day'] == 2 and e['code'] == 'CCS3400'], ['LAB'] * 3)
+
     def test_served_as_json(self):
         out = {}
         body = b''.join(cloud.application({'REQUEST_METHOD': 'GET', 'PATH_INFO': '/demo-events.json', 'wsgi.input': io.BytesIO()},

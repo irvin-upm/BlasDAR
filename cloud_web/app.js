@@ -1095,9 +1095,11 @@ function loadSavedTimetable() {
   }
 }
 let savedTimetable = loadSavedTimetable(),
-  ttForgottenStamp = null;
+  ttForgottenStamp = null,
+  demoMode = false; // judges' demo: nothing is read from or saved to this browser's storage
 function saveTimetable(t) {
   savedTimetable = t;
+  if (demoMode) return;
   try {
     localStorage.setItem(TT_STORE, JSON.stringify(t));
   } catch {}
@@ -1106,7 +1108,7 @@ function forgetTimetable() {
   ttForgottenStamp =
     latestState?.timetable?.fetched_at || savedTimetable?.fetched_at || null;
   savedTimetable = null;
-  try {
+  if (!demoMode) try {
     localStorage.removeItem(TT_STORE);
   } catch {}
   ttClientMessage = "Saved timetable removed from this browser.";
@@ -1119,7 +1121,7 @@ function updateTimetable(s) {
       : null;
   if (fresh && fresh.fetched_at !== savedTimetable?.fetched_at)
     saveTimetable(fresh);
-  const tt = fresh || savedTimetable,
+  const tt = fresh || (demoMode ? null : savedTimetable),
     fp = JSON.stringify(tt);
   if (fp !== ttFingerprint) {
     ttFingerprint = fp;
@@ -1227,8 +1229,18 @@ $("demo-load").addEventListener("click", async () => {
     const r = await fetch("/demo-events.json", { cache: "no-store" });
     if (!r.ok) throw new Error();
     const demo = await r.json();
+    // Demo mode: the student's saved timetable, AI plan and Google events are not shown or changed.
+    demoMode = true;
+    savedTimetable = null;
+    window.StudySyncTodo?.demo();
+    window.StudySyncGoogle?.demo();
+    updateTimetable(latestState);
     const ok = await action("import", { format: "json", content: demo.events });
-    if (ok) window.StudySyncGoogle?.showDemo(demo.google_events || []);
+    if (ok) {
+      window.StudySyncGoogle?.showDemo(demo.google_events || []);
+      if (demo.timetable_html)
+        await postTimetable("/api/timetable", { format: "html", content: demo.timetable_html });
+    }
     else if ($("gate-message").textContent === "Loading the demo calendar…")
       $("gate-message").textContent = "BlasDAR is still starting. Try the demo again in a moment.";
   } catch {

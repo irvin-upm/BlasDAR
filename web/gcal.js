@@ -22,8 +22,9 @@
   let googleList = [], listeners = [];
   let latest = null, running = false, again = false, timer = null, expiryTimer = null, lastMode = 'off', lastMessage = '';
 
-  function pref() { try { return JSON.parse(localStorage.getItem(PREF) || 'null') || {}; } catch { return {}; } }
-  function savePref(v) { try { v ? localStorage.setItem(PREF, JSON.stringify(v)) : localStorage.removeItem(PREF); } catch {} }
+  let demoMode = false; // judges' demo: never read or write this browser's storage
+  function pref() { if (demoMode) return {}; try { return JSON.parse(localStorage.getItem(PREF) || 'null') || {}; } catch { return {}; } }
+  function savePref(v) { if (demoMode) return; try { v ? localStorage.setItem(PREF, JSON.stringify(v)) : localStorage.removeItem(PREF); } catch {} }
   const connected = () => Boolean(token && Date.now() < expiry);
 
   // Google events stay in this browser between visits (like the class timetable) until Disconnect.
@@ -35,6 +36,7 @@
     } catch { return []; }
   }
   function saveGoogleCache(list) {
+    if (demoMode) return;
     try { list ? localStorage.setItem(GOOGLE_CACHE, JSON.stringify({ email: account, events: list })) : localStorage.removeItem(GOOGLE_CACHE); } catch {}
   }
 
@@ -316,9 +318,10 @@
   function onGoogleEvents(fn) { listeners.push(fn); fn(googleList); }
 
   // Judges' demo: show sample Google events (not saved, not sent anywhere).
+  function demo() { demoMode = true; publish([]); if (lastMode !== 'unconfigured') show('Demo calendar: the sample Google event is shown in purple. Connecting Google here is not saved in this browser.', lastMode === 'busy' ? 'busy' : 'off'); }
   function showDemo(list) { publish(Array.isArray(list) ? list.filter(e => e && e.source === 'google') : []); }
 
-  window.StudySyncGoogle = { setEvents, onGoogleEvents, showDemo };
+  window.StudySyncGoogle = { setEvents, onGoogleEvents, showDemo, demo };
   googleList = pref().email ? loadGoogleCache() : [];
   $g('gcal-connect').addEventListener('click', connect);
   $g('gcal-sync').addEventListener('click', () => queueSync(0));

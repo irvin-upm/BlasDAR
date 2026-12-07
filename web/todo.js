@@ -13,11 +13,11 @@
   const dateFmt = new Intl.DateTimeFormat('en-MY', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const timeFmt = new Intl.DateTimeFormat('en-MY', { timeZone: zone, hour: 'numeric', minute: '2-digit' });
   const startFmt = new Intl.DateTimeFormat('en-MY', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
-  let items = [], filter = 'all', plan = loadPlan(), asking = false, triedFor = null, timer = null;
+  let items = [], filter = 'all', plan = loadPlan(), asking = false, triedFor = null, timer = null, memoryOnly = false;
 
   function node(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
   function loadPlan() { try { const p = JSON.parse(localStorage.getItem(PLAN_KEY) || 'null'); return p && typeof p.items === 'object' ? p : null; } catch { return null; } }
-  function savePlan(p) { plan = p; try { localStorage.setItem(PLAN_KEY, JSON.stringify(p)); } catch {} }
+  function savePlan(p) { plan = p; if (memoryOnly) return; try { localStorage.setItem(PLAN_KEY, JSON.stringify(p)); } catch {} }
   const todayKey = () => dayFmt.format(new Date());
 
   // ---- which calendar events are assignments ----
@@ -169,6 +169,9 @@
     return plan ? Object.entries(plan.items).map(([id, p]) => ({ id, start: p.start })).slice(0, 60) : [];
   }
 
-  window.StudySyncTodo = { setEvents, startDates };
+  // Judges' demo: forget the student's saved plan for this tab and keep the demo plan in memory only.
+  function demo() { memoryOnly = true; plan = null; triedFor = null; render(); }
+
+  window.StudySyncTodo = { setEvents, startDates, demo };
   render();
 })();

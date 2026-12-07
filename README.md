@@ -8,7 +8,7 @@ Use desktop Chrome (version 120 or newer). On the BlasDAR website, expand **Firs
 
 Always download the extension from the BlasDAR website you intend to use: `/connector.zip` builds a manifest and config for that website's exact address. The source folder in the repository is configured for localhost testing only. There is no Chrome Web Store release, so this manual step is necessary. Only give your own reviewed extension to consenting testers, and check UPM rules before use. Chrome managed by an organization may block unpacked extensions.
 
-**Judges without a UPM account:** click **Judges: try the demo calendar →** on the login page. It loads a sample December 2026 student calendar (attendance, assignments and a Google Calendar event) without signing in.
+**Judges without a UPM account:** click **Judges: try the demo calendar →** on the login page. It loads a sample December 2026 student calendar (attendance, assignments, a Google Calendar event and a weekly class timetable) without signing in. The demo does not read or change anything saved in the browser, such as a real timetable or AI plan.
 
 ## 2. Connect and sync
 
@@ -30,11 +30,11 @@ Python 3.12+ recommended. Run `python -m pip install -r requirements-cloud.txt`,
 
 ## 5. Google Calendar link (UPM Google accounts only)
 
-The **Connect UPM Google Calendar** button in the *Factory-built schedule updates* section (top-bar link: **Sync with Google Calendar**) links the student's UPM Google Calendar both ways:
+The **Connect UPM Google Calendar** button in the _Factory-built schedule updates_ section (top-bar link: **Sync with Google Calendar**) links the student's UPM Google Calendar both ways:
 
 - **Assignments → Google:** every assignment or lab that PutraBLAST shows as **Not yet submitted** becomes an event at its due time, with pop-up reminders **24 hours** and **1 hour** before. When a later sync shows it **Submitted**, BlasDAR deletes the event. If the due date changes, the event moves.
 - **Attendance → Google:** every upcoming attendance session (the PutraBLAST attendance activity, or a calendar event titled attendance/kehadiran) becomes an event named `Attendance open · …` at the session start, with a pop-up **the moment it opens**, so the student can take attendance.
-- **Google → BlasDAR:** the student's own Google Calendar events (Google Meet calls, meetings, holidays…) from last month to six months ahead appear in **purple** on the BlasDAR calendar, with *Join Google Meet* and *Open in Google Calendar* links. Events BlasDAR created itself are not shown twice. They stay in this browser between visits, until **Disconnect**.
+- **Google → BlasDAR:** the student's own Google Calendar events (Google Meet calls, meetings, holidays…) from last month to six months ahead appear in **purple** on the BlasDAR calendar, with _Join Google Meet_ and _Open in Google Calendar_ links. Events BlasDAR created itself are not shown twice. They stay in this browser between visits, until **Disconnect**.
 
 Everything updates after each PutraBLAST sync and when the student clicks **Sync to Google now**.
 
@@ -45,7 +45,7 @@ Everything updates after each PutraBLAST sync and when the student clicks **Sync
 Setup (once, by whoever runs the server):
 
 1. In the [Google Cloud Console](https://console.cloud.google.com/), create a project and enable **Google Calendar API** (APIs & Services → Library).
-2. Open the **OAuth consent screen**. Choose **Internal** if the project belongs to UPM's Google Workspace, so only UPM accounts can sign in. Otherwise choose **External** and add each tester under *Test users*. Add the scopes `openid`, `email` and `https://www.googleapis.com/auth/calendar.events`.
+2. Open the **OAuth consent screen**. Choose **Internal** if the project belongs to UPM's Google Workspace, so only UPM accounts can sign in. Otherwise choose **External** and add each tester under _Test users_. Add the scopes `openid`, `email` and `https://www.googleapis.com/auth/calendar.events`.
 3. Go to **Credentials → Create credentials → OAuth client ID → Web application**. Under **Authorized JavaScript origins**, add your Railway URL (for example `https://your-app.up.railway.app`) and, for local use, `http://localhost:8765`. No redirect URI is needed.
 4. Set the variable `GOOGLE_CLIENT_ID` to the client ID (`…apps.googleusercontent.com`): in Railway under **Variables**, locally in `.env`. `GOOGLE_ALLOWED_DOMAINS` is optional, defaults to `upm.edu.my` and takes a comma-separated list. Locally, open BlasDAR at `http://localhost:8765`.
 
@@ -53,14 +53,15 @@ UPM's Workspace administrators can block third-party apps; if so, the Google sig
 
 ## 6. AI Planner (ILMU)
 
-The **✦ AI Planner** button at the bottom right of the calendar opens a chat window on the same page. It first answers "which work should I complete first, and which is most important?" with three sections: *Do first*, *Important, plan ahead* and *This week*. The student can then ask follow-up questions. ↻ makes a fresh plan, and × or Esc closes the chat.
+The **✦ AI Planner** button at the bottom right of the calendar opens a chat window on the same page. It first answers "which work should I complete first, and which is most important?" with three sections: _Do first_, _Important, plan ahead_ and _This week_. The student can then ask follow-up questions. ↻ makes a fresh plan, and × or Esc closes the chat.
 
 - It uses ILMU's Anthropic-compatible Messages API (`POST {ILMU_BASE_URL}/v1/messages`). The page talks only to BlasDAR. BlasDAR's server adds the work list and calls ILMU with the key, which never reaches the browser.
 - **What is sent:** outstanding work only, meaning items not submitted, due in the future or overdue by up to 14 days. For each item: title, course, type, due time and status, plus the weekly class times when a timetable is loaded. Descriptions, links, names, emails and Google events are not sent. The chat lives only in the open tab.
 - **Limits:** one question at a time and 30 messages an hour per page. Answers are capped at about 1,500 tokens.
 
 **Assignment To-Do List** (below the calendar; top-bar link: **To-Do List**)
-- Shows each PutraBLAST assignment, lab, project or presentation due from two weeks ago onwards. Each has its status: *Submitted*, *Not yet submitted*, *Overdue* or *Status unknown*. You can filter by All, Not yet submitted or Submitted, and a progress bar shows how much is submitted.
+
+- Shows each PutraBLAST assignment, lab, project or presentation due from two weeks ago onwards. Each has its status: _Submitted_, _Not yet submitted_, _Overdue_ or _Status unknown_. You can filter by All, Not yet submitted or Submitted, and a progress bar shows how much is submitted.
 - **Start dates come from the AI Planner.** Whenever the outstanding work changes, the page asks once (`POST /api/planner` with `{"mode": "schedule"}`) for a start date, a priority rank and a short reason for each item. BlasDAR keeps every start date between today and the due date. The plan is saved in the browser, so the AI isn't asked again until the assignments change. The chat receives the same start dates, so its advice matches the list.
 - With nothing left to do, it shows **No assignments left**; with no assignments at all, it shows **No assignments**. There is no "add task" button: the list always follows PutraBLAST.
 
